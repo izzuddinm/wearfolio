@@ -1,4 +1,4 @@
-import { ADMIN_COOKIE_NAME } from "@/lib/auth";
+import { ADMIN_COOKIE_NAME, ADMIN_SESSION_TTL_SECONDS } from "@/lib/auth";
 import { ok } from "@/core/http/api-response";
 import { withApiHandler } from "@/core/http/route-handler";
 import { loginSuperAdmin } from "@/modules/auth/auth.service";
@@ -13,7 +13,7 @@ export const POST = withApiHandler(async (request, { requestId }) => {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: ADMIN_SESSION_TTL_SECONDS,
   });
 
   return response;

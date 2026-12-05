@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "wearfolio_admin_session";
+export const ADMIN_SESSION_TTL_SECONDS = 30 * 60; // 30 minutes idle timeout
 
 export interface AdminSessionPayload {
   sub: string;
@@ -24,7 +25,7 @@ export async function signAdminSession(payload: AdminSessionPayload): Promise<st
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.sub)
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(`${ADMIN_SESSION_TTL_SECONDS}s`)
     .sign(getSecretKey());
 }
 

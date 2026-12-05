@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/auth";
+import {
+  ADMIN_COOKIE_NAME,
+  ADMIN_SESSION_TTL_SECONDS,
+  signAdminSession,
+  verifyAdminSession,
+} from "@/lib/auth";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -19,8 +24,21 @@ export async function proxy(request: NextRequest) {
     if (!session) {
       const loginUrl = new URL("/admin/login", request.url);
       loginUrl.searchParams.set("next", pathname);
+      if (token) loginUrl.searchParams.set("reason", "idle");
       return NextResponse.redirect(loginUrl);
     }
+
+    // Sliding 30-minute session: refresh token on active page navigation
+    const freshToken = await signAdminSession(session);
+    const response = NextResponse.next();
+    response.cookies.set(ADMIN_COOKIE_NAME, freshToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: ADMIN_SESSION_TTL_SECONDS,
+    });
+    return response;
   }
 
   return NextResponse.next();
