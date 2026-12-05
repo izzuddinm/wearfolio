@@ -6,6 +6,7 @@ import { apiRequest, formatApiError } from "@/lib/api-client";
 import { digitsOnly } from "@/lib/image-compress";
 import { uploadCompressedImage } from "@/lib/upload-client";
 import { FEATURES } from "@/lib/features";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import {
   MAX_PRODUCT_IMAGES,
   type AdminCategory,
@@ -433,10 +434,10 @@ export function ProductFormModal({
             </div>
 
             <div className="mt-3 grid grid-cols-12 gap-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666]">
-              <span className="col-span-4">Kode SKU *</span>
+              <span className="col-span-3">Kode SKU *</span>
               <span className="col-span-2">Warna *</span>
               <span className="col-span-1 text-center">Ukuran *</span>
-              <span className="col-span-2">Harga (Rp) *</span>
+              <span className="col-span-3">Harga (Rp) *</span>
               <span className="col-span-2">Stok *</span>
               <span className="col-span-1" />
             </div>
@@ -469,7 +470,7 @@ export function ProductFormModal({
                         }))
                       }
                       placeholder="WFTEEBLKM"
-                      className="col-span-4 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none"
+                      className="col-span-3 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -501,21 +502,20 @@ export function ProductFormModal({
                       placeholder="M"
                       className="col-span-1 rounded border border-[#E5E5E5] px-2 py-1.5 text-center text-xs uppercase focus:border-[#111111] focus:outline-none"
                     />
-                    <input
-                      type="text"
-                      inputMode="numeric"
+                    <CurrencyInput
                       required
+                      ariaLabel={`Harga SKU #${idx + 1}`}
                       value={sku.price}
-                      onChange={(e) =>
+                      onChange={(rawDigits) =>
                         setForm((prev) => ({
                           ...prev,
                           skus: prev.skus.map((r, i) =>
-                            i === idx ? { ...r, price: digitsOnly(e.target.value, 9) } : r
+                            i === idx ? { ...r, price: rawDigits } : r
                           ),
                         }))
                       }
-                      placeholder="150000"
-                      className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                      placeholder="150.000"
+                      className="col-span-3"
                     />
                     <input
                       type="text"
