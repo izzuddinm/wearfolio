@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 
 export default function ProductNotFound() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F7F7]">
+    <div className="flex min-h-dvh flex-col bg-[#F7F7F7]">
       <Navbar />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
         <div className="w-full rounded-lg border border-[#E5E5E5] bg-white p-8 sm:p-12">

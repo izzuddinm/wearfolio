@@ -139,8 +139,13 @@ export function StorefrontCatalog({
     document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const hasActiveFilter = selectedCategory !== "Semua" || Boolean(search.trim());
+
   return (
-    <section id="katalog" className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-10">
+    <section
+      id="katalog"
+      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[1680px] flex-1 flex-col px-4 pt-8 pb-14 sm:px-6 lg:px-10"
+    >
       <div className="mb-6 flex flex-col gap-4 border-b border-[#E5E5E5] pb-5 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -194,22 +199,28 @@ export function StorefrontCatalog({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#F7F7F7] py-16 text-center">
+        <div className="flex min-h-[380px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#F7F7F7] px-6 py-16 text-center">
           <SlidersHorizontal className="mb-3 h-6 w-6 text-[#888888]" />
-          <p className="text-sm font-semibold text-[#111111]">Produk tidak ditemukan</p>
-          <p className="mt-1 text-xs text-[#666666]">
-            Coba ubah kata kunci atau pilih kategori lain.
+          <p className="text-sm font-semibold text-[#111111]">
+            {hasActiveFilter ? "Produk tidak ditemukan" : "Belum ada produk tersedia"}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategory("Semua");
-              clearSearch();
-            }}
-            className="mt-4 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
-          >
-            Reset Filter
-          </button>
+          <p className="mt-1 text-xs text-[#666666]">
+            {hasActiveFilter
+              ? "Coba ubah kata kunci atau pilih kategori lain."
+              : "Koleksi produk sedang disiapkan. Silakan kembali beberapa saat lagi."}
+          </p>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("Semua");
+                clearSearch();
+              }}
+              className="mt-4 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+            >
+              Reset Filter
+            </button>
+          )}
         </div>
       ) : (
         <>

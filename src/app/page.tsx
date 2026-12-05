@@ -45,24 +45,26 @@ export default async function HomePage() {
   const waUrl = `https://wa.me/${normalizeWhatsappNumber(settings.whatsappNumber)}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-dvh flex-col bg-white">
       <Navbar storeName={settings.storeName} />
 
-      <main className="flex-1">
+      <main className="flex flex-1 flex-col">
         {loadFailed ? (
-          <div className="mx-auto my-16 max-w-md rounded-lg border border-[#E5E5E5] bg-[#F7F7F7] p-8 text-center">
-            <h2 className="text-base font-semibold text-[#111111]">
-              Katalog Sedang Dimuat Ulang
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#666666]">
-              Koneksi ke server sedang sibuk. Silakan muat ulang halaman beberapa saat lagi.
-            </p>
-            <Link
-              href="/"
-              className="mt-5 inline-block rounded-full bg-[#111111] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-            >
-              Muat Ulang
-            </Link>
+          <div className="flex min-h-[calc(100dvh-4rem)] flex-1 items-center justify-center px-4 py-16">
+            <div className="w-full max-w-md rounded-lg border border-[#E5E5E5] bg-[#F7F7F7] p-8 text-center">
+              <h2 className="text-base font-semibold text-[#111111]">
+                Katalog Sedang Dimuat Ulang
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[#666666]">
+                Koneksi ke server sedang sibuk. Silakan muat ulang halaman beberapa saat lagi.
+              </p>
+              <Link
+                href="/"
+                className="mt-5 inline-block rounded-full bg-[#111111] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
+              >
+                Muat Ulang
+              </Link>
+            </div>
           </div>
         ) : (
           <StorefrontCatalog products={products} categories={categoryNames} />
@@ -71,7 +73,7 @@ export default async function HomePage() {
         {/* Tentang Kami (100% Editable from /admin -> Pengaturan Toko) */}
         <section
           id="tentang-kami"
-          className="mt-10 border-t border-[#E5E5E5] bg-[#F7F7F7] py-14"
+          className="mt-auto border-t border-[#E5E5E5] bg-[#F7F7F7] py-14"
         >
           <div className="mx-auto grid max-w-[1680px] gap-8 px-4 sm:px-6 md:grid-cols-12 lg:px-10">
             <div className="md:col-span-7">
