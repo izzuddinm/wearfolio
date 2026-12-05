@@ -128,7 +128,7 @@ export function ProductsTab({
           >
             <option value="ALL">Semua Stok</option>
             <option value="IN_STOCK">Tersedia (&gt; 0)</option>
-            <option value="LOW">Menipis (1–10)</option>
+            <option value="LOW">Menipis (1 s.d. 10)</option>
             <option value="OUT">Habis (0)</option>
           </select>
 
@@ -207,8 +207,8 @@ export function ProductsTab({
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         product.isActive
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-zinc-100 text-zinc-500"
+                          ? "bg-[#111111] text-white"
+                          : "bg-[#F2F2F2] text-[#666666]"
                       }`}
                     >
                       {product.isActive ? "Aktif" : "Draft"}

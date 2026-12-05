@@ -41,7 +41,7 @@ export function DashboardOverviewTab({
           className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
         >
           <p className="text-xs font-semibold text-[#666666]">Menunggu Bayar</p>
-          <p className="mt-2 text-2xl font-bold text-amber-600">{kpis.newOrders}</p>
+          <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.newOrders}</p>
           <p className="mt-1 text-[11px] text-[#888888]">Perlu verifikasi →</p>
         </button>
         <button
@@ -50,7 +50,7 @@ export function DashboardOverviewTab({
           className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
         >
           <p className="text-xs font-semibold text-[#666666]">Perlu Dikirim</p>
-          <p className="mt-2 text-2xl font-bold text-sky-600">{kpis.toShip}</p>
+          <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.toShip}</p>
           <p className="mt-1 text-[11px] text-[#888888]">Input resi pengiriman →</p>
         </button>
         <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
@@ -58,7 +58,7 @@ export function DashboardOverviewTab({
           <p className="mt-2 text-xl font-bold text-[#111111] sm:text-2xl">
             {formatRupiah(kpis.revenue)}
           </p>
-          <p className="mt-1 text-[11px] text-[#888888]">Di luar pesanan dibatalkan</p>
+          <p className="mt-1 text-[11px] text-[#888888]">Pesanan aktif</p>
         </div>
       </div>
 
@@ -132,7 +132,7 @@ export function DashboardOverviewTab({
             ))}
             {lowStockProducts.length === 0 && (
               <p className="px-5 py-8 text-center text-xs text-[#666666]">
-                Semua stok produk dalam kondisi aman (&gt; 10 pcs).
+                Belum ada produk dengan stok menipis.
               </p>
             )}
           </div>

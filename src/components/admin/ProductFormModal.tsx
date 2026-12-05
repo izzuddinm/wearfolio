@@ -124,11 +124,11 @@ export function ProductFormModal({
         return;
       }
       if (!Number.isFinite(priceVal) || priceVal < 1000 || priceVal > 100000000) {
-        setError(`Harga SKU #${i + 1} harus antara Rp 1.000 – Rp 100.000.000.`);
+        setError(`Harga SKU #${i + 1} harus antara Rp 1.000 s.d. Rp 100.000.000.`);
         return;
       }
       if (!Number.isInteger(stockVal) || stockVal < 0 || stockVal > 100000) {
-        setError(`Stok SKU #${i + 1} harus bilangan bulat 0 – 100.000.`);
+        setError(`Stok SKU #${i + 1} harus bilangan bulat 0 s.d. 100.000.`);
         return;
       }
     }
@@ -265,7 +265,7 @@ export function ProductFormModal({
                   Galeri Foto Produk ({form.images.length}/{MAX_PRODUCT_IMAGES} foto)
                 </p>
                 <p className="text-[11px] text-[#666666]">
-                  Maks. 5 MB / foto (JPG, PNG, WEBP, AVIF, SVG) — otomatis dikompres ke WebP.
+                  Maks. 5 MB per foto (JPG, PNG, WEBP, AVIF, SVG), dikompres ke WebP.
                 </p>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]">
@@ -577,7 +577,7 @@ export function ProductFormModal({
                 setForm({ ...form, description: e.target.value });
                 if (error) setError("");
               }}
-              placeholder="Jelaskan bahan, potongan, dan keunggulan produk (min. 5 karakter)..."
+              placeholder="Tulis deskripsi produk (minimal 5 karakter)..."
               className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
             />
           </div>

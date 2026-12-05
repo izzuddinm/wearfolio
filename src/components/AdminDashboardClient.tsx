@@ -225,10 +225,10 @@ export function AdminDashboardClient({
             </button>
             <div>
               <h1 className="text-lg font-bold text-[#111111]">
-                {activeTab === "dashboard" && "Dashboard Ringkasan"}
-                {activeTab === "products" && "Manajemen Produk (SPU & SKU)"}
-                {activeTab === "categories" && "Manajemen Kategori"}
-                {activeTab === "orders" && "Pesanan & Update Resi"}
+                {activeTab === "dashboard" && "Dashboard"}
+                {activeTab === "products" && "Produk"}
+                {activeTab === "categories" && "Kategori"}
+                {activeTab === "orders" && "Pesanan & Resi"}
                 {activeTab === "settings" && "Pengaturan Toko"}
               </h1>
               <p className="text-xs text-[#666666]">{adminEmail}</p>
@@ -271,7 +271,7 @@ export function AdminDashboardClient({
 
         <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
           {toast && (
-            <div className="mb-5 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+            <div className="mb-5 flex items-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-xs font-semibold text-white">
               <Check className="h-4 w-4" /> {toast}
             </div>
           )}

@@ -97,7 +97,13 @@ export function AdminSidebar({
             <Truck className="h-4 w-4" /> Pesanan &amp; Resi
           </span>
           {newOrdersCount > 0 && (
-            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                activeTab === "orders"
+                  ? "bg-white text-[#111111]"
+                  : "bg-[#111111] text-white"
+              }`}
+            >
               {newOrdersCount}
             </span>
           )}
