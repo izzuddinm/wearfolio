@@ -10,6 +10,8 @@ import {
   FolderTree,
   LogOut,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   QrCode,
@@ -219,10 +221,15 @@ export function AdminDashboardClient({
   const [adminProdPage, setAdminProdPage] = useState(1);
   const ADMIN_PAGE_SIZE = 10;
 
-  // Order filters
+  // Order filters & pagination
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
   const [orderStockFilter, setOrderStockFilter] = useState<"ALL" | "DEDUCTED" | "PENDING">("ALL");
+  const [adminOrderPage, setAdminOrderPage] = useState(1);
+  const ADMIN_ORDER_PAGE_SIZE = 10;
+
+  // Collapsible desktop sidebar
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
@@ -270,6 +277,13 @@ export function AdminDashboardClient({
       return matchQuery && matchStatus && matchStock;
     });
   }, [orders, orderSearch, orderStatusFilter, orderStockFilter]);
+
+  const orderTotalPages = Math.max(1, Math.ceil(filteredOrders.length / ADMIN_ORDER_PAGE_SIZE));
+  const safeOrderPage = Math.min(adminOrderPage, orderTotalPages);
+  const paginatedOrders = useMemo(() => {
+    const start = (safeOrderPage - 1) * ADMIN_ORDER_PAGE_SIZE;
+    return filteredOrders.slice(start, start + ADMIN_ORDER_PAGE_SIZE);
+  }, [filteredOrders, safeOrderPage]);
 
   const kpis = useMemo(() => {
     const newOrders = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
@@ -698,15 +712,30 @@ export function AdminDashboardClient({
 
   return (
     <div className="flex min-h-screen bg-[#F7F7F7]">
-      {/* Left Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-[#E5E5E5] bg-white lg:flex">
-        <div className="border-b border-[#E5E5E5] px-6 py-5">
-          <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
-            {settings.storeName}
-          </p>
-          <span className="mt-1 inline-block rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
-            Super Admin
-          </span>
+      {/* Left Sidebar (Collapsible on Desktop) */}
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-[#E5E5E5] bg-white transition-all duration-200 ${
+          sidebarOpen ? "w-64 lg:flex" : "lg:hidden"
+        }`}
+      >
+        <div className="flex items-start justify-between border-b border-[#E5E5E5] px-6 py-5">
+          <div>
+            <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
+              {settings.storeName}
+            </p>
+            <span className="mt-1 inline-block rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
+              Super Admin
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            title="Sembunyikan Sidebar"
+            aria-label="Sembunyikan Sidebar"
+            className="rounded-md p-1.5 text-[#666666] transition hover:bg-[#F7F7F7] hover:text-[#111111]"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
         </div>
 
         <nav className="flex-1 space-y-1 p-4">
@@ -783,16 +812,31 @@ export function AdminDashboardClient({
       </aside>
 
       {/* Main Content */}
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E5E5E5] bg-white px-4 py-4 sm:px-8">
-          <div>
-            <h1 className="text-lg font-bold text-[#111111]">
-              {activeTab === "products" && "Manajemen Produk (SPU & SKU)"}
-              {activeTab === "categories" && "Manajemen Kategori"}
-              {activeTab === "orders" && "Pesanan & Update Resi"}
-              {activeTab === "settings" && "Pengaturan Toko"}
-            </h1>
-            <p className="text-xs text-[#666666]">{adminEmail}</p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              title={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
+              aria-label={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
+              className="hidden rounded-md border border-[#E5E5E5] p-2 text-[#555555] transition hover:border-[#111111] hover:text-[#111111] lg:inline-flex"
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </button>
+            <div>
+              <h1 className="text-lg font-bold text-[#111111]">
+                {activeTab === "products" && "Manajemen Produk (SPU & SKU)"}
+                {activeTab === "categories" && "Manajemen Kategori"}
+                {activeTab === "orders" && "Pesanan & Update Resi"}
+                {activeTab === "settings" && "Pengaturan Toko"}
+              </h1>
+              <p className="text-xs text-[#666666]">{adminEmail}</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -836,7 +880,11 @@ export function AdminDashboardClient({
           ))}
         </div>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-8">
+        <main
+          className={`mx-auto w-full flex-1 p-4 sm:p-8 ${
+            sidebarOpen ? "max-w-6xl" : "max-w-7xl"
+          }`}
+        >
           {toast && (
             <div className="mb-5 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
               <Check className="h-4 w-4" /> {toast}
@@ -1030,12 +1078,12 @@ export function AdminDashboardClient({
                 </table>
               </div>
 
-              {adminTotalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3">
+              {filteredProducts.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3">
                   <span className="text-xs text-[#666666]">
                     Halaman {safeAdminPage} dari {adminTotalPages} ({filteredProducts.length} produk)
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       disabled={safeAdminPage <= 1}
@@ -1044,6 +1092,20 @@ export function AdminDashboardClient({
                     >
                       Prev
                     </button>
+                    {Array.from({ length: adminTotalPages }, (_, i) => i + 1).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setAdminProdPage(p)}
+                        className={`h-7 min-w-7 rounded-md border px-2 text-xs font-semibold transition ${
+                          p === safeAdminPage
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
                     <button
                       type="button"
                       disabled={safeAdminPage >= adminTotalPages}
@@ -1211,14 +1273,20 @@ export function AdminDashboardClient({
                       <input
                         type="search"
                         value={orderSearch}
-                        onChange={(e) => setOrderSearch(e.target.value)}
+                        onChange={(e) => {
+                          setOrderSearch(e.target.value);
+                          setAdminOrderPage(1);
+                        }}
                         placeholder="Cari kode order, nama, WA, resi..."
                         className="w-full rounded-md border border-[#E5E5E5] bg-[#F7F7F7] py-1.5 pl-8 pr-3 text-xs text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:bg-white focus:outline-none"
                       />
                     </div>
                     <select
                       value={orderStatusFilter}
-                      onChange={(e) => setOrderStatusFilter(e.target.value)}
+                      onChange={(e) => {
+                        setOrderStatusFilter(e.target.value);
+                        setAdminOrderPage(1);
+                      }}
                       className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-xs text-[#111111]"
                     >
                       <option value="ALL">Semua Status</option>
@@ -1230,9 +1298,10 @@ export function AdminDashboardClient({
                     </select>
                     <select
                       value={orderStockFilter}
-                      onChange={(e) =>
-                        setOrderStockFilter(e.target.value as "ALL" | "DEDUCTED" | "PENDING")
-                      }
+                      onChange={(e) => {
+                        setOrderStockFilter(e.target.value as "ALL" | "DEDUCTED" | "PENDING");
+                        setAdminOrderPage(1);
+                      }}
                       className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-xs text-[#111111]"
                     >
                       <option value="ALL">Semua Stok</option>
@@ -1249,7 +1318,7 @@ export function AdminDashboardClient({
                       Tidak ada pesanan yang cocok.
                     </div>
                   ) : (
-                    filteredOrders.map((order) => {
+                    paginatedOrders.map((order) => {
                       const meta =
                         ORDER_STATUS_META[order.status as OrderStatus] ??
                         ORDER_STATUS_META.PENDING_PAYMENT;
@@ -1291,6 +1360,46 @@ export function AdminDashboardClient({
                     })
                   )}
                 </div>
+
+                {filteredOrders.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3">
+                    <span className="text-xs text-[#666666]">
+                      Halaman {safeOrderPage} dari {orderTotalPages} ({filteredOrders.length} pesanan)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={safeOrderPage <= 1}
+                        onClick={() => setAdminOrderPage(safeOrderPage - 1)}
+                        className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      {Array.from({ length: orderTotalPages }, (_, i) => i + 1).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setAdminOrderPage(p)}
+                          className={`h-7 min-w-7 rounded-md border px-2 text-xs font-semibold transition ${
+                            p === safeOrderPage
+                              ? "border-[#111111] bg-[#111111] text-white"
+                              : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={safeOrderPage >= orderTotalPages}
+                        onClick={() => setAdminOrderPage(safeOrderPage + 1)}
+                        className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="h-fit rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-5">
