@@ -44,7 +44,7 @@ export function AdminSidebar({
           {storeName}
         </p>
         <span className="mt-1 inline-block rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
-          Super Admin
+          Admin Utama
         </span>
       </div>
 
@@ -57,7 +57,7 @@ export function AdminSidebar({
               : "text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]"
           }`}
         >
-          <LayoutDashboard className="h-4 w-4" /> Dashboard
+          <LayoutDashboard className="h-4 w-4" /> Beranda
         </button>
 
         <button
@@ -127,13 +127,13 @@ export function AdminSidebar({
           target="_blank"
           className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E5E5E5] px-3 py-2 text-xs font-semibold text-[#333333] hover:border-[#111111]"
         >
-          Lihat Website Public <ExternalLink className="h-3.5 w-3.5" />
+          Buka Toko <ExternalLink className="h-3.5 w-3.5" />
         </Link>
         <button
           onClick={onLogout}
           className="flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
         >
-          <LogOut className="h-3.5 w-3.5" /> Logout ({adminName})
+          <LogOut className="h-3.5 w-3.5" /> Keluar ({adminName})
         </button>
       </div>
     </aside>

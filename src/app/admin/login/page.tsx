@@ -61,7 +61,7 @@ export default function AdminLoginPage() {
           <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
             WEARFOLIO
           </p>
-          <h1 className="mt-2 text-xl font-bold text-[#111111]">Login Super Admin</h1>
+          <h1 className="mt-2 text-xl font-bold text-[#111111]">Masuk Admin</h1>
           <p className="mt-1 text-xs text-[#666666]">
             Masuk untuk mengelola katalog produk, pesanan, dan nomor resi.
           </p>
@@ -82,7 +82,7 @@ export default function AdminLoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-              Email Super Admin
+              Email Admin
             </label>
             <input
               type="email"
@@ -95,7 +95,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#333333]">Password</label>
+            <label className="mb-1.5 block text-xs font-semibold text-[#333333]">Kata Sandi</label>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
               <input

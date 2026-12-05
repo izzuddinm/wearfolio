@@ -98,7 +98,7 @@ export function PaginationBar({
           onClick={() => onPageChange(currentPage - 1)}
           className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] disabled:opacity-40"
         >
-          Prev
+          Sebelumnya
         </button>
         {pages.map((p, idx) =>
           p === "ellipsis" ? (
@@ -126,7 +126,7 @@ export function PaginationBar({
           onClick={() => onPageChange(currentPage + 1)}
           className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] disabled:opacity-40"
         >
-          Next
+          Berikutnya
         </button>
       </div>
     </div>

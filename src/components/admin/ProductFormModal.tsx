@@ -270,7 +270,7 @@ export function ProductFormModal({
               </div>
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]">
                 <Upload className="h-3.5 w-3.5" />
-                {uploading ? "Mengunggah..." : "Upload Banyak Foto"}
+                {uploading ? "Mengunggah..." : "Unggah Foto"}
                 <input
                   type="file"
                   accept="image/*"
@@ -394,7 +394,7 @@ export function ProductFormModal({
             <div className="mt-3 grid grid-cols-12 gap-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666]">
               <span className="col-span-4">Kode SKU *</span>
               <span className="col-span-2">Warna *</span>
-              <span className="col-span-1 text-center">Size *</span>
+              <span className="col-span-1 text-center">Ukuran *</span>
               <span className="col-span-2">Harga (Rp) *</span>
               <span className="col-span-2">Stok *</span>
               <span className="col-span-1" />
@@ -536,7 +536,7 @@ export function ProductFormModal({
                     />
                     <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]">
                       <Upload className="h-3 w-3" />
-                      Upload
+                      Unggah
                       <input
                         type="file"
                         accept="image/*"

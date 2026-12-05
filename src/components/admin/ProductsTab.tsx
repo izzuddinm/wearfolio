@@ -115,7 +115,7 @@ export function ProductsTab({
           >
             <option value="ALL">Semua Status</option>
             <option value="ACTIVE">Aktif</option>
-            <option value="DRAFT">Draft</option>
+            <option value="DRAFT">Nonaktif</option>
           </select>
 
           <select
@@ -144,7 +144,7 @@ export function ProductsTab({
               }}
               className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs font-medium text-[#666666] hover:border-[#111111] hover:text-[#111111]"
             >
-              Reset
+              Atur Ulang
             </button>
           )}
 
@@ -207,11 +207,11 @@ export function ProductsTab({
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         product.isActive
-                          ? "bg-[#111111] text-white"
-                          : "bg-[#F2F2F2] text-[#666666]"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-zinc-100 text-zinc-600"
                       }`}
                     >
-                      {product.isActive ? "Aktif" : "Draft"}
+                      {product.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
                   <td className="px-5 py-3.5 text-right">

@@ -268,12 +268,12 @@ export function OrdersTab({
           >
             <div className="border-b border-[#E5E5E5] pb-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#666666]">Update Status &amp; Resi</p>
+                <p className="text-xs font-semibold text-[#666666]">Perbarui Status &amp; Resi</p>
                 <span
                   className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                     selectedOrder.stockDeducted
-                      ? "bg-[#111111] text-white"
-                      : "bg-[#F2F2F2] text-[#555555]"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-50 text-amber-800"
                   }`}
                 >
                   {selectedOrder.stockDeducted ? "Stok Terpotong" : "Stok Belum Dipotong"}
@@ -291,11 +291,11 @@ export function OrdersTab({
             )}
 
             {selectedOrder.status === "PENDING_PAYMENT" && (
-              <div className="rounded-md border border-[#E5E5E5] bg-[#F7F7F7] p-3.5">
-                <p className="text-xs font-semibold text-[#111111]">
+              <div className="rounded-md border border-amber-200 bg-amber-50/60 p-3.5">
+                <p className="text-xs font-semibold text-amber-900">
                   Verifikasi Pembayaran
                 </p>
-                <p className="mt-1 text-[11px] text-[#666666]">
+                <p className="mt-1 text-[11px] text-amber-800">
                   Cek bukti transfer sebesar {formatRupiah(selectedOrder.totalAmount)} di WhatsApp sebelum konfirmasi. Stok SKU akan langsung terpotong.
                 </p>
                 <div className="mt-3 flex gap-2">
@@ -303,7 +303,7 @@ export function OrdersTab({
                     type="button"
                     disabled={savingOrder}
                     onClick={() => submitOrderUpdate("PROCESSING")}
-                    className="flex-1 rounded-md bg-[#111111] px-3 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+                    className="flex-1 rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                   >
                     {savingOrder ? "Memproses..." : "Konfirmasi Bayar"}
                   </button>
@@ -311,7 +311,7 @@ export function OrdersTab({
                     type="button"
                     disabled={savingOrder}
                     onClick={() => submitOrderUpdate("CANCELLED")}
-                    className="rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="rounded-md border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
                   >
                     Batalkan
                   </button>
@@ -353,7 +353,7 @@ export function OrdersTab({
                         <p className="text-[11px] text-[#666666]">
                           {item.skuCode ? `SKU: ${item.skuCode} • ` : ""}
                           {item.color && item.color !== "Standard" ? `${item.color} / ` : ""}
-                          Size {item.size} • x{item.quantity}
+                          Ukuran {item.size} • x{item.quantity}
                         </p>
                       </div>
                       <span className="shrink-0 font-semibold text-[#111111]">
@@ -413,7 +413,7 @@ export function OrdersTab({
               disabled={savingOrder}
               className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
             >
-              {savingOrder ? "Menyimpan..." : "Simpan & Update Resi"}
+              {savingOrder ? "Menyimpan..." : "Simpan & Perbarui Resi"}
             </button>
           </form>
         ) : (

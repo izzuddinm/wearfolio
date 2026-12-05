@@ -19,8 +19,8 @@ export function StockBadge({ stock }: { stock: number }) {
     stock === 0
       ? "bg-red-50 text-red-700"
       : stock <= 10
-      ? "bg-[#F2F2F2] text-[#111111]"
-      : "bg-[#F7F7F7] text-[#555555]";
+      ? "bg-amber-50 text-amber-800"
+      : "bg-emerald-50 text-emerald-700";
 
   return (
     <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${tone}`}>

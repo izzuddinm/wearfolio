@@ -36,7 +36,7 @@ const ProductFormModal = dynamic(() =>
 );
 
 const MOBILE_TABS: { id: ActiveTab; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
+  { id: "dashboard", label: "Beranda" },
   { id: "products", label: "Produk" },
   { id: "categories", label: "Kategori" },
   { id: "orders", label: "Pesanan" },
@@ -225,7 +225,7 @@ export function AdminDashboardClient({
             </button>
             <div>
               <h1 className="text-lg font-bold text-[#111111]">
-                {activeTab === "dashboard" && "Dashboard"}
+                {activeTab === "dashboard" && "Beranda"}
                 {activeTab === "products" && "Produk"}
                 {activeTab === "categories" && "Kategori"}
                 {activeTab === "orders" && "Pesanan & Resi"}
@@ -271,8 +271,8 @@ export function AdminDashboardClient({
 
         <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
           {toast && (
-            <div className="mb-5 flex items-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-xs font-semibold text-white">
-              <Check className="h-4 w-4" /> {toast}
+            <div className="mb-5 flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+              <Check className="h-4 w-4 text-emerald-700" /> {toast}
             </div>
           )}
 

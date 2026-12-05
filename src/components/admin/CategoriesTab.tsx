@@ -141,7 +141,7 @@ export function CategoriesTab({
             disabled={savingCat}
             className="rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
           >
-            {savingCat ? "Menyimpan..." : editingCatId ? "Update Kategori" : "Tambah Kategori"}
+            {savingCat ? "Menyimpan..." : editingCatId ? "Perbarui Kategori" : "Tambah Kategori"}
           </button>
           {editingCatId && (
             <button
