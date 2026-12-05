@@ -8,6 +8,10 @@ import { apiRequest, formatApiError } from "@/lib/api-client";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { AdminSidebar } from "./admin/AdminSidebar";
 import { DashboardOverviewTab } from "./admin/DashboardOverviewTab";
+import { ProductsTab } from "./admin/ProductsTab";
+import { CategoriesTab } from "./admin/CategoriesTab";
+import { OrdersTab } from "./admin/OrdersTab";
+import { SettingsTab } from "./admin/SettingsTab";
 import type {
   ActiveTab,
   AdminCategory,
@@ -26,11 +30,7 @@ export type {
   AdminSettings,
 } from "./admin/types";
 
-// Code-split heavy domain tabs & modal so initial /admin bundle stays fast and light
-const ProductsTab = dynamic(() => import("./admin/ProductsTab").then((m) => m.ProductsTab));
-const CategoriesTab = dynamic(() => import("./admin/CategoriesTab").then((m) => m.CategoriesTab));
-const OrdersTab = dynamic(() => import("./admin/OrdersTab").then((m) => m.OrdersTab));
-const SettingsTab = dynamic(() => import("./admin/SettingsTab").then((m) => m.SettingsTab));
+// Only lazy-load the ProductFormModal (tabs are imported statically for 0ms instant switching)
 const ProductFormModal = dynamic(() =>
   import("./admin/ProductFormModal").then((m) => m.ProductFormModal)
 );
@@ -204,7 +204,6 @@ export function AdminDashboardClient({
         categoryCount={categories.length}
         newOrdersCount={kpis.newOrders}
         onSelectTab={setActiveTab}
-        onCloseSidebar={() => setSidebarOpen(false)}
         onLogout={handleLogout}
       />
 

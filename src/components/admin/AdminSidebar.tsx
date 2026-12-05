@@ -7,7 +7,6 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
-  PanelLeftClose,
   Settings,
   Truck,
 } from "lucide-react";
@@ -21,7 +20,6 @@ interface AdminSidebarProps {
   categoryCount: number;
   newOrdersCount: number;
   onSelectTab: (tab: ActiveTab) => void;
-  onCloseSidebar: () => void;
   onLogout: () => void;
 }
 
@@ -33,7 +31,6 @@ export function AdminSidebar({
   categoryCount,
   newOrdersCount,
   onSelectTab,
-  onCloseSidebar,
   onLogout,
 }: AdminSidebarProps) {
   return (
@@ -42,24 +39,13 @@ export function AdminSidebar({
         sidebarOpen ? "w-64 lg:flex" : "lg:hidden"
       }`}
     >
-      <div className="flex items-start justify-between border-b border-[#E5E5E5] px-6 py-5">
-        <div>
-          <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
-            {storeName}
-          </p>
-          <span className="mt-1 inline-block rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
-            Super Admin
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={onCloseSidebar}
-          title="Sembunyikan Sidebar"
-          aria-label="Sembunyikan Sidebar"
-          className="rounded-md p-1.5 text-[#666666] transition hover:bg-[#F7F7F7] hover:text-[#111111]"
-        >
-          <PanelLeftClose className="h-4 w-4" />
-        </button>
+      <div className="border-b border-[#E5E5E5] px-6 py-5">
+        <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
+          {storeName}
+        </p>
+        <span className="mt-1 inline-block rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
+          Super Admin
+        </span>
       </div>
 
       <nav className="flex-1 space-y-1 p-4">
