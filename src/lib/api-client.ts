@@ -53,7 +53,7 @@ function generateCorrelationId(): string {
 export function formatApiError(err: unknown, fallback: string): string {
   if (err instanceof ApiClientError) {
     if (err.errors && err.errors.length > 0) {
-      return err.errors.map((e) => `${e.field}: ${e.message}`).join(", ");
+      return err.errors.map((e) => e.message).join(" • ");
     }
     return err.message || fallback;
   }

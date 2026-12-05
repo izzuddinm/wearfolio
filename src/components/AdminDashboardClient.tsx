@@ -206,6 +206,7 @@ export function AdminDashboardClient({
   const [orderResi, setOrderResi] = useState<string>(initialOrders[0]?.trackingNumber ?? "");
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
+  const [productFormError, setProductFormError] = useState("");
 
   // Settings state
   const [savingSettings, setSavingSettings] = useState(false);
@@ -300,10 +301,12 @@ export function AdminDashboardClient({
       isActive: true,
       skus: [{ skuCode: "", color: "", size: "", price: "", stock: "", imageUrl: "" }],
     });
+    setProductFormError("");
     setProductModalOpen(true);
   };
 
   const openEditProduct = (product: AdminProduct) => {
+    setProductFormError("");
     setEditingProductId(product.id);
     setProductForm({
       spuCode: product.spuCode || "",
@@ -402,34 +405,63 @@ export function AdminDashboardClient({
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    setProductFormError("");
+
+    const spuTrim = productForm.spuCode.trim().toUpperCase();
+    const nameTrim = productForm.name.trim();
+    const descTrim = productForm.description.trim();
+
+    if (spuTrim.length < 3) {
+      setProductFormError("Kode SPU minimal 3 karakter.");
+      return;
+    }
+    if (nameTrim.length < 2) {
+      setProductFormError("Nama produk minimal 2 karakter.");
+      return;
+    }
+    if (descTrim.length < 5) {
+      setProductFormError("Deskripsi produk minimal 5 karakter.");
+      return;
+    }
     if (productForm.images.length === 0) {
-      showToast("Unggah minimal 1 foto produk.");
+      setProductFormError("Unggah minimal 1 foto produk.");
+      return;
+    }
+    if (productForm.images.length > MAX_PRODUCT_IMAGES) {
+      setProductFormError(`Maksimal ${MAX_PRODUCT_IMAGES} foto per produk.`);
       return;
     }
     if (productForm.skus.length === 0) {
-      showToast("Tambahkan minimal 1 varian SKU.");
+      setProductFormError("Tambahkan minimal 1 varian SKU.");
       return;
     }
 
-    // Validate money & stock values before sending
+    // Validate money, stock, and duplicate SKU codes before sending
+    const seenSkuCodes = new Set<string>();
     for (let i = 0; i < productForm.skus.length; i++) {
       const s = productForm.skus[i];
+      const skuCodeTrim = s.skuCode.trim().toUpperCase();
       const priceVal = Number(s.price);
       const stockVal = Number(s.stock);
-      if (!s.skuCode.trim() || s.skuCode.trim().length < 3) {
-        showToast(`Kode SKU #${i + 1} minimal 3 karakter.`);
+      if (!skuCodeTrim || skuCodeTrim.length < 3) {
+        setProductFormError(`Kode SKU #${i + 1} minimal 3 karakter.`);
         return;
       }
+      if (seenSkuCodes.has(skuCodeTrim)) {
+        setProductFormError(`Kode SKU "${skuCodeTrim}" duplikat di dalam form.`);
+        return;
+      }
+      seenSkuCodes.add(skuCodeTrim);
       if (!s.color.trim() || !s.size.trim()) {
-        showToast(`Warna dan ukuran pada SKU #${i + 1} wajib diisi.`);
+        setProductFormError(`Warna dan ukuran pada SKU #${i + 1} wajib diisi.`);
         return;
       }
       if (!Number.isFinite(priceVal) || priceVal < 1000 || priceVal > 100000000) {
-        showToast(`Harga SKU #${i + 1} harus antara Rp 1.000 – Rp 100.000.000.`);
+        setProductFormError(`Harga SKU #${i + 1} harus antara Rp 1.000 – Rp 100.000.000.`);
         return;
       }
       if (!Number.isInteger(stockVal) || stockVal < 0 || stockVal > 100000) {
-        showToast(`Stok SKU #${i + 1} harus bilangan bulat 0 – 100.000.`);
+        setProductFormError(`Stok SKU #${i + 1} harus bilangan bulat 0 – 100.000.`);
         return;
       }
     }
@@ -482,7 +514,7 @@ export function AdminDashboardClient({
         setProductModalOpen(false);
       }
     } catch (err) {
-      showToast(formatApiError(err, "Gagal menyimpan produk."));
+      setProductFormError(formatApiError(err, "Gagal menyimpan produk."));
     } finally {
       setSavingProduct(false);
     }
@@ -2171,19 +2203,40 @@ export function AdminDashboardClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#333333]">
-                  Deskripsi Produk *
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-[#333333]">
+                    Deskripsi Produk *
+                  </label>
+                  <span
+                    className={`text-[11px] ${
+                      productForm.description.trim().length > 0 &&
+                      productForm.description.trim().length < 5
+                        ? "font-semibold text-red-600"
+                        : "text-[#888888]"
+                    }`}
+                  >
+                    Minimal 5 karakter ({productForm.description.trim().length}/5)
+                  </span>
+                </div>
                 <textarea
                   required
+                  minLength={5}
                   rows={3}
                   value={productForm.description}
-                  onChange={(e) =>
-                    setProductForm({ ...productForm, description: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setProductForm({ ...productForm, description: e.target.value });
+                    if (productFormError) setProductFormError("");
+                  }}
+                  placeholder="Jelaskan bahan, potongan, dan keunggulan produk (min. 5 karakter)..."
                   className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
                 />
               </div>
+
+              {productFormError && (
+                <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                  {productFormError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
