@@ -176,7 +176,7 @@ export const orderService = {
       rawBody.courier !== undefined ? String(rawBody.courier).trim() || null : undefined;
     const nextTracking =
       rawBody.trackingNumber !== undefined
-        ? String(rawBody.trackingNumber).trim() || null
+        ? String(rawBody.trackingNumber).trim().toUpperCase() || null
         : undefined;
 
     return orderRepository.updateWithInventorySync({

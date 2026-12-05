@@ -6,6 +6,14 @@ import { formatRupiah } from "@/lib/format";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { OrderStatusBadge } from "@/components/ui/StatusBadge";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import {
+  getAllowedNextStatuses,
+  isTerminalOrderStatus,
+  SHIPPING_REQUIRED_STATUSES,
+  validateOrderTransition,
+} from "@/modules/orders/order-flow";
+import type { OrderStatus } from "@/lib/format";
 import type { AdminOrder, AdminProduct } from "./types";
 
 const PAGE_SIZE = 10;
@@ -49,12 +57,30 @@ export function OrdersTab({
   const [orderResi, setOrderResi] = useState(selectedOrder?.trackingNumber ?? "");
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
+  const [pendingAction, setPendingAction] = useState<{
+    status: string;
+    courier: string;
+    resi: string;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone: "primary" | "danger" | "success";
+  } | null>(null);
+
+  const isOrderFinal = selectedOrder ? isTerminalOrderStatus(selectedOrder.status) : false;
+  const allowedNextStatuses = selectedOrder
+    ? getAllowedNextStatuses(selectedOrder.status)
+    : [];
+  const shippingAllowed =
+    !isOrderFinal && orderStatus !== "PENDING_PAYMENT" && orderStatus !== "CANCELLED";
+  const shippingRequired = SHIPPING_REQUIRED_STATUSES.has(orderStatus as OrderStatus);
 
   const hasOrderChanges = Boolean(
     selectedOrder &&
+      !isOrderFinal &&
       (orderStatus !== selectedOrder.status ||
         orderCourier.trim() !== (selectedOrder.courier ?? "").trim() ||
-        orderResi.trim() !== (selectedOrder.trackingNumber ?? "").trim())
+        orderResi.trim().toUpperCase() !== (selectedOrder.trackingNumber ?? "").trim().toUpperCase())
   );
 
   const handleSelectOrder = (order: AdminOrder) => {
@@ -96,6 +122,26 @@ export function OrdersTab({
     targetResi = orderResi
   ) => {
     if (!selectedOrder) return;
+    const cleanCourier =
+      targetStatus === "PENDING_PAYMENT" || targetStatus === "CANCELLED"
+        ? ""
+        : targetCourier.trim();
+    const cleanResi =
+      targetStatus === "PENDING_PAYMENT" || targetStatus === "CANCELLED"
+        ? ""
+        : targetResi.trim().toUpperCase();
+
+    const validationError = validateOrderTransition({
+      currentStatus: selectedOrder.status,
+      targetStatus,
+      courier: cleanCourier,
+      trackingNumber: cleanResi,
+    });
+    if (validationError) {
+      setOrderError(validationError);
+      return;
+    }
+
     setSavingOrder(true);
     setOrderError("");
 
@@ -108,8 +154,8 @@ export function OrdersTab({
         method: "PATCH",
         body: JSON.stringify({
           status: targetStatus,
-          courier: targetCourier,
-          trackingNumber: targetResi,
+          courier: cleanCourier,
+          trackingNumber: cleanResi,
         }),
       });
 
@@ -151,6 +197,77 @@ export function OrdersTab({
     } finally {
       setSavingOrder(false);
     }
+  };
+
+  const requestOrderUpdate = (
+    targetStatus: string,
+    targetCourier = orderCourier,
+    targetResi = orderResi
+  ) => {
+    if (!selectedOrder) return;
+    const cleanCourier =
+      targetStatus === "PENDING_PAYMENT" || targetStatus === "CANCELLED"
+        ? ""
+        : targetCourier.trim();
+    const cleanResi =
+      targetStatus === "PENDING_PAYMENT" || targetStatus === "CANCELLED"
+        ? ""
+        : targetResi.trim().toUpperCase();
+
+    const validationError = validateOrderTransition({
+      currentStatus: selectedOrder.status,
+      targetStatus,
+      courier: cleanCourier,
+      trackingNumber: cleanResi,
+    });
+    if (validationError) {
+      setOrderError(validationError);
+      return;
+    }
+    setOrderError("");
+
+    if (targetStatus === "CANCELLED" && selectedOrder.status !== "CANCELLED") {
+      setPendingAction({
+        status: targetStatus,
+        courier: cleanCourier,
+        resi: cleanResi,
+        title: "Batalkan Pesanan?",
+        description: selectedOrder.stockDeducted
+          ? `Pesanan ${selectedOrder.orderCode} akan dibatalkan secara permanen dan stok SKU yang sudah terpotong akan dikembalikan otomatis.`
+          : `Pesanan ${selectedOrder.orderCode} akan dibatalkan secara permanen dan tidak dapat dibuka kembali.`,
+        confirmLabel: "Ya, Batalkan",
+        tone: "danger",
+      });
+      return;
+    }
+
+    if (targetStatus === "PROCESSING" && selectedOrder.status === "PENDING_PAYMENT") {
+      setPendingAction({
+        status: targetStatus,
+        courier: cleanCourier,
+        resi: cleanResi,
+        title: "Konfirmasi Pembayaran?",
+        description: `Pastikan bukti bayar sebesar ${formatRupiah(selectedOrder.totalAmount)} sudah masuk. Stok SKU akan langsung terpotong otomatis.`,
+        confirmLabel: "Ya, Konfirmasi Bayar",
+        tone: "success",
+      });
+      return;
+    }
+
+    if (targetStatus === "COMPLETED" && selectedOrder.status !== "COMPLETED") {
+      setPendingAction({
+        status: targetStatus,
+        courier: cleanCourier,
+        resi: cleanResi,
+        title: "Selesaikan Pesanan?",
+        description: `Pesanan ${selectedOrder.orderCode} akan ditandai Selesai (status final) dan tidak dapat diubah lagi.`,
+        confirmLabel: "Ya, Selesaikan",
+        tone: "success",
+      });
+      return;
+    }
+
+    submitOrderUpdate(targetStatus, cleanCourier, cleanResi);
   };
 
   return (
@@ -271,7 +388,7 @@ export function OrdersTab({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              submitOrderUpdate(orderStatus, orderCourier, orderResi);
+              requestOrderUpdate(orderStatus, orderCourier, orderResi);
             }}
             className="space-y-4"
           >
@@ -311,7 +428,7 @@ export function OrdersTab({
                   <button
                     type="button"
                     disabled={savingOrder}
-                    onClick={() => submitOrderUpdate("PROCESSING")}
+                    onClick={() => requestOrderUpdate("PROCESSING")}
                     className="flex-1 rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                   >
                     {savingOrder ? "Memproses..." : "Konfirmasi Bayar"}
@@ -319,7 +436,7 @@ export function OrdersTab({
                   <button
                     type="button"
                     disabled={savingOrder}
-                    onClick={() => submitOrderUpdate("CANCELLED")}
+                    onClick={() => requestOrderUpdate("CANCELLED")}
                     className="rounded-md border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
                   >
                     Batalkan
@@ -374,46 +491,94 @@ export function OrdersTab({
               </ul>
             </div>
 
+            {isOrderFinal && (
+              <div className="rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-[#666666]">
+                Pesanan ini sudah berstatus final (
+                <strong className="text-[#111111]">
+                  {selectedOrder.status === "COMPLETED" ? "Selesai" : "Dibatalkan"}
+                </strong>
+                ) dan terkunci untuk menjaga konsistensi stok dan laporan.
+              </div>
+            )}
+
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
                 Status Pesanan
               </label>
               <select
                 value={orderStatus}
-                onChange={(e) => setOrderStatus(e.target.value)}
-                className="w-full rounded-md border border-[#E5E5E5] bg-white px-3.5 py-2 text-sm focus:border-[#111111] focus:outline-none"
+                disabled={isOrderFinal}
+                onChange={(e) => {
+                  setOrderStatus(e.target.value);
+                  setOrderError("");
+                }}
+                className="w-full rounded-md border border-[#E5E5E5] bg-white px-3.5 py-2 text-sm focus:border-[#111111] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F7F7F7] disabled:text-[#888888]"
               >
-                <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
-                <option value="PROCESSING">Diproses (Sudah Bayar)</option>
-                <option value="SHIPPED">Dikirim (Input Resi)</option>
-                <option value="COMPLETED">Selesai</option>
-                <option value="CANCELLED">Dibatalkan</option>
+                <option
+                  value="PENDING_PAYMENT"
+                  disabled={!allowedNextStatuses.includes("PENDING_PAYMENT")}
+                >
+                  Menunggu Pembayaran
+                </option>
+                <option
+                  value="PROCESSING"
+                  disabled={!allowedNextStatuses.includes("PROCESSING")}
+                >
+                  Diproses (Sudah Bayar)
+                </option>
+                <option value="SHIPPED" disabled={!allowedNextStatuses.includes("SHIPPED")}>
+                  Dikirim (Wajib Kurir &amp; Resi)
+                </option>
+                <option value="COMPLETED" disabled={!allowedNextStatuses.includes("COMPLETED")}>
+                  Selesai
+                </option>
+                <option value="CANCELLED" disabled={!allowedNextStatuses.includes("CANCELLED")}>
+                  Dibatalkan
+                </option>
               </select>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                Nama Kurir Ekspedisi
+                Nama Kurir Ekspedisi {shippingRequired ? "*" : ""}
               </label>
               <input
                 type="text"
+                required={shippingRequired}
+                disabled={!shippingAllowed}
                 value={orderCourier}
-                onChange={(e) => setOrderCourier(e.target.value)}
-                placeholder="J&T Express, JNE, SiCepat, SPX"
-                className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2 text-sm focus:border-[#111111] focus:outline-none"
+                onChange={(e) => {
+                  setOrderCourier(e.target.value);
+                  if (orderError) setOrderError("");
+                }}
+                placeholder={
+                  shippingAllowed
+                    ? "J&T Express, JNE, SiCepat, SPX"
+                    : "Tersedia setelah pembayaran dikonfirmasi"
+                }
+                className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2 text-sm focus:border-[#111111] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F7F7F7] disabled:text-[#888888]"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                Nomor Resi Pengiriman
+                Nomor Resi Pengiriman {shippingRequired ? "*" : ""}
               </label>
               <input
                 type="text"
+                required={shippingRequired}
+                disabled={!shippingAllowed}
                 value={orderResi}
-                onChange={(e) => setOrderResi(e.target.value)}
-                placeholder="JP8829104421"
-                className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2 text-sm focus:border-[#111111] focus:outline-none"
+                onChange={(e) => {
+                  setOrderResi(e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase());
+                  if (orderError) setOrderError("");
+                }}
+                placeholder={
+                  shippingAllowed
+                    ? "Hanya huruf & angka (mis. JP8829104421)"
+                    : "Tersedia setelah pembayaran dikonfirmasi"
+                }
+                className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2 text-sm uppercase placeholder:normal-case focus:border-[#111111] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F7F7F7] disabled:text-[#888888]"
               />
             </div>
 
@@ -422,7 +587,7 @@ export function OrdersTab({
               disabled={savingOrder || !hasOrderChanges}
               className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {savingOrder ? "Menyimpan..." : "Simpan & Perbarui Resi"}
+              {savingOrder ? "Menyimpan..." : "Simpan & Perbarui Pesanan"}
             </button>
           </form>
         ) : (
@@ -432,6 +597,22 @@ export function OrdersTab({
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(pendingAction)}
+        title={pendingAction?.title ?? ""}
+        description={pendingAction?.description ?? ""}
+        confirmLabel={pendingAction?.confirmLabel ?? "Konfirmasi"}
+        tone={pendingAction?.tone ?? "primary"}
+        loading={savingOrder}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={async () => {
+          if (!pendingAction) return;
+          const act = pendingAction;
+          setPendingAction(null);
+          await submitOrderUpdate(act.status, act.courier, act.resi);
+        }}
+      />
     </div>
   );
 }

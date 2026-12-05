@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { BusinessError, NotFoundError } from "@/core/errors/app-error";
+import { validateOrderTransition } from "./order-flow";
 
 const CONFIRMED_STATUSES = new Set(["PROCESSING", "SHIPPED", "COMPLETED"]);
 
@@ -63,6 +64,21 @@ export const orderRepository = {
       }
 
       const targetStatus = params.nextStatus ?? existing.status;
+      const effectiveCourier =
+        params.nextCourier !== undefined ? params.nextCourier : existing.courier;
+      const effectiveTracking =
+        params.nextTracking !== undefined ? params.nextTracking : existing.trackingNumber;
+
+      const flowError = validateOrderTransition({
+        currentStatus: existing.status,
+        targetStatus,
+        courier: effectiveCourier,
+        trackingNumber: effectiveTracking,
+      });
+      if (flowError) {
+        throw new BusinessError("INVALID_ORDER_STATUS", flowError, 422);
+      }
+
       const shouldBeDeducted = CONFIRMED_STATUSES.has(targetStatus);
       let stockDeducted = existing.stockDeducted;
 
