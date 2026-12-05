@@ -8,6 +8,7 @@ import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { AdminSidebar } from "./admin/AdminSidebar";
+import { ConfirmModal } from "./ui/ConfirmModal";
 import { DashboardOverviewTab } from "./admin/DashboardOverviewTab";
 import { ProductsTab } from "./admin/ProductsTab";
 import { CategoriesTab } from "./admin/CategoriesTab";
@@ -73,6 +74,9 @@ export function AdminDashboardClient({
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
+  const [pendingToggleProduct, setPendingToggleProduct] = useState<AdminProduct | null>(null);
+  const [pendingDeleteProduct, setPendingDeleteProduct] = useState<AdminProduct | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState(false);
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2800);
@@ -128,7 +132,13 @@ export function AdminDashboardClient({
     }
   };
 
-  const handleToggleProductActive = async (product: AdminProduct) => {
+  const handleToggleProductActive = (product: AdminProduct) => {
+    setPendingToggleProduct(product);
+  };
+
+  const confirmToggleProductActive = async () => {
+    if (!pendingToggleProduct) return;
+    const product = pendingToggleProduct;
     const nextActive = !product.isActive;
     setTogglingProductId(product.id);
     try {
@@ -150,6 +160,7 @@ export function AdminDashboardClient({
             : `"${product.name}" dinonaktifkan dari toko publik.`
         );
       }
+      setPendingToggleProduct(null);
     } catch (err) {
       showToast(formatApiError(err, "Gagal mengubah status produk."));
     } finally {
@@ -211,14 +222,23 @@ export function AdminDashboardClient({
     setProductModalOpen(true);
   };
 
-  const handleDeleteProduct = async (product: AdminProduct) => {
-    if (!confirm(`Hapus produk "${product.name}" beserta semua SKU-nya?`)) return;
+  const handleDeleteProduct = (product: AdminProduct) => {
+    setPendingDeleteProduct(product);
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!pendingDeleteProduct) return;
+    const product = pendingDeleteProduct;
+    setDeletingProduct(true);
     try {
       await apiRequest(`/api/products/${product.id}`, { method: "DELETE" });
       setProducts((prev) => prev.filter((p) => p.id !== product.id));
-      showToast("Produk dihapus.");
+      showToast(`Produk "${product.name}" berhasil dihapus.`);
+      setPendingDeleteProduct(null);
     } catch (err) {
       showToast(formatApiError(err, "Gagal menghapus produk."));
+    } finally {
+      setDeletingProduct(false);
     }
   };
 
@@ -410,43 +430,49 @@ export function AdminDashboardClient({
         />
       )}
 
-      {logoutModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-sm rounded-lg border border-[#E5E5E5] bg-white p-6 shadow-2xl">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-                <LogOut className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-[#111111]">Keluar dari Panel Admin?</h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#666666]">
-                  Sesi Anda saat ini akan diakhiri. Anda perlu masuk kembali untuk mengelola
-                  produk dan pesanan.
-                </p>
-              </div>
-            </div>
+      <ConfirmModal
+        open={Boolean(pendingToggleProduct)}
+        title={pendingToggleProduct?.isActive ? "Nonaktifkan Produk?" : "Aktifkan Produk?"}
+        description={
+          pendingToggleProduct?.isActive
+            ? `Produk "${pendingToggleProduct.name}" akan disembunyikan dari halaman toko publik.`
+            : `Produk "${pendingToggleProduct?.name ?? ""}" akan ditampilkan kembali di halaman toko publik.`
+        }
+        confirmLabel={pendingToggleProduct?.isActive ? "Ya, Nonaktifkan" : "Ya, Aktifkan"}
+        tone={pendingToggleProduct?.isActive ? "primary" : "success"}
+        loading={Boolean(togglingProductId)}
+        onCancel={() => setPendingToggleProduct(null)}
+        onConfirm={confirmToggleProductActive}
+      />
 
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={() => setLogoutModalOpen(false)}
-                className="rounded-md border border-[#E5E5E5] px-4 py-2 text-xs font-semibold text-[#555555] transition hover:border-[#111111] hover:text-[#111111] disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={confirmLogout}
-                className="rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-              >
-                {loggingOut ? "Keluar..." : "Ya, Keluar"}
-              </button>
-            </div>
+      <ConfirmModal
+        open={Boolean(pendingDeleteProduct)}
+        title="Hapus Produk?"
+        description={`Produk "${pendingDeleteProduct?.name ?? ""}" beserta seluruh varian SKU akan dihapus permanen dan tidak dapat dikembalikan.`}
+        confirmLabel="Ya, Hapus"
+        loadingLabel="Menghapus..."
+        tone="danger"
+        loading={deletingProduct}
+        onCancel={() => setPendingDeleteProduct(null)}
+        onConfirm={confirmDeleteProduct}
+      />
+
+      <ConfirmModal
+        open={logoutModalOpen}
+        title="Keluar dari Panel Admin?"
+        description="Sesi Anda saat ini akan diakhiri. Anda perlu masuk kembali untuk mengelola produk dan pesanan."
+        confirmLabel="Ya, Keluar"
+        loadingLabel="Keluar..."
+        tone="danger"
+        loading={loggingOut}
+        icon={
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <LogOut className="h-5 w-5" />
           </div>
-        </div>
-      )}
+        }
+        onCancel={() => setLogoutModalOpen(false)}
+        onConfirm={confirmLogout}
+      />
     </div>
   );
 }

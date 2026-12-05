@@ -107,8 +107,8 @@ export function ProductFormModal({
     const nameTrim = form.name.trim();
     const descTrim = form.description.trim();
 
-    if (spuTrim.length < 3) {
-      setError("Kode SPU minimal 3 karakter.");
+    if (!/^[A-Z0-9]{3,}$/.test(spuTrim)) {
+      setError("Kode SPU hanya boleh berisi huruf dan angka (minimal 3 karakter, tanpa simbol).");
       return;
     }
     if (nameTrim.length < 2) {
@@ -138,8 +138,10 @@ export function ProductFormModal({
       const skuCodeTrim = s.skuCode.trim().toUpperCase();
       const priceVal = Number(s.price);
       const stockVal = Number(s.stock);
-      if (!skuCodeTrim || skuCodeTrim.length < 3) {
-        setError(`Kode SKU #${i + 1} minimal 3 karakter.`);
+      if (!/^[A-Z0-9]{3,}$/.test(skuCodeTrim)) {
+        setError(
+          `Kode SKU #${i + 1} hanya boleh berisi huruf dan angka (minimal 3 karakter, tanpa simbol).`
+        );
         return;
       }
       if (seenSkuCodes.has(skuCodeTrim)) {
@@ -233,8 +235,13 @@ export function ProductFormModal({
                 required
                 minLength={3}
                 value={form.spuCode}
-                onChange={(e) => setForm({ ...form, spuCode: e.target.value.toUpperCase() })}
-                placeholder="WF-TEE-001"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    spuCode: e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
+                  })
+                }
+                placeholder="WFTEE001"
                 className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm uppercase focus:border-[#111111] focus:outline-none"
               />
             </div>
@@ -454,14 +461,14 @@ export function ProductFormModal({
                               ? {
                                   ...r,
                                   skuCode: e.target.value
-                                    .replace(/[^a-zA-Z0-9-_]/g, "")
+                                    .replace(/[^a-zA-Z0-9]/g, "")
                                     .toUpperCase(),
                                 }
                               : r
                           ),
                         }))
                       }
-                      placeholder="WF-TEE-BLK-M"
+                      placeholder="WFTEEBLKM"
                       className="col-span-4 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none"
                     />
                     <input

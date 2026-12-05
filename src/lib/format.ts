@@ -69,11 +69,15 @@ export function slugify(text: string): string {
 
 export function generateOrderCode(): string {
   const now = new Date();
-  const y = now.getFullYear();
+  const y = String(now.getFullYear()).slice(-2);
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
-  const rand = Math.floor(100 + Math.random() * 900);
-  return `WF-${y}${m}${d}-${rand}`;
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let rand = "";
+  for (let i = 0; i < 6; i++) {
+    rand += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `WF${y}${m}${d}${rand}`;
 }
 
 export function normalizeWhatsappNumber(raw: string): string {

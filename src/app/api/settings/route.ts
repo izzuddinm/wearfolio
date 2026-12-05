@@ -14,5 +14,6 @@ export const PATCH = withApiHandler(async (request, { requestId }) => {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const settings = await settingsService.update(body);
   revalidatePath("/");
+  revalidatePath("/about");
   return ok(settings, "Store settings updated successfully", requestId);
 });

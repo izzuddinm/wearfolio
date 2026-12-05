@@ -131,23 +131,35 @@ export const orderService = {
       }
     }
 
-    // Generate collision-resistant orderCode directly (saves 1 full DB round-trip!)
-    const orderCode = `${generateOrderCode()}${Math.floor(10 + Math.random() * 89)}`;
+    // Generate unique alphanumeric-only orderCode with collision retry
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const orderCode = generateOrderCode();
+      try {
+        return await prisma.order.create({
+          data: {
+            orderCode,
+            customerName,
+            customerWhatsapp,
+            shippingAddress,
+            notes: notes || null,
+            totalAmount,
+            status: "PENDING_PAYMENT",
+            stockDeducted: false,
+            items: { create: preparedItems },
+          },
+          include: { items: true },
+        });
+      } catch (err) {
+        const isUniqueViolation =
+          typeof err === "object" &&
+          err !== null &&
+          "code" in err &&
+          (err as { code?: string }).code === "P2002";
+        if (!isUniqueViolation || attempt === 2) throw err;
+      }
+    }
 
-    return prisma.order.create({
-      data: {
-        orderCode,
-        customerName,
-        customerWhatsapp,
-        shippingAddress,
-        notes: notes || null,
-        totalAmount,
-        status: "PENDING_PAYMENT",
-        stockDeducted: false,
-        items: { create: preparedItems },
-      },
-      include: { items: true },
-    });
+    throw new BusinessError("INTERNAL_SERVER_ERROR", "Gagal membuat kode pesanan unik.", 500);
   },
 
   async updateByAdmin(id: string, rawBody: Record<string, unknown>) {

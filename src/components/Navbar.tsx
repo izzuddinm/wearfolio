@@ -93,6 +93,9 @@ export function Navbar({
   const handleSearchInputChange = (val: string) => {
     setQuery(val);
     if (pathname === "/") {
+      if (!val.trim()) {
+        window.history.replaceState(null, "", "/");
+      }
       window.dispatchEvent(new CustomEvent("wearfolio:search", { detail: val }));
     }
   };
@@ -104,7 +107,7 @@ export function Navbar({
 
   const navLinks = [
     { href: "/", label: "Katalog", active: pathname === "/" },
-    { href: "/#tentang-kami", label: "Tentang Kami", active: false },
+    { href: "/about", label: "Tentang Kami", active: pathname === "/about" },
     { href: "/track", label: "Lacak Resi", active: pathname === "/track" },
   ];
 
@@ -134,15 +137,6 @@ export function Navbar({
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={(e) => {
-                  if (link.href === "/#tentang-kami" && pathname === "/") {
-                    e.preventDefault();
-                    document
-                      .getElementById("tentang-kami")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                    window.history.replaceState(null, "", "/#tentang-kami");
-                  }
-                }}
                 className={`text-sm font-medium transition-colors duration-200 ${
                   link.active
                     ? "font-semibold text-[#111111]"
@@ -182,7 +176,18 @@ export function Navbar({
                     </span>
                   )}
 
-                  <Search className="pointer-events-none absolute right-3.5 h-4 w-4 text-[#555555] transition-all duration-300 group-hover:text-white group-focus-within:scale-110 group-focus-within:text-[#111111]" />
+                  {query ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSearchInputChange("")}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-3 rounded-full p-0.5 text-[#666666] transition hover:bg-[#EFEFEF] hover:text-[#111111] group-hover:text-white group-focus-within:text-[#666666] group-hover:group-focus-within:text-[#111111]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <Search className="pointer-events-none absolute right-3.5 h-4 w-4 text-[#555555] transition-all duration-300 group-hover:text-white group-focus-within:scale-110 group-focus-within:text-[#111111]" />
+                  )}
                 </label>
               </form>
 

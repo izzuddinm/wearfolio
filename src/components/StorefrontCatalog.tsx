@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, SlidersHorizontal, X } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import { formatRupiah, PRODUCT_CATEGORIES } from "@/lib/format";
 import { useCart } from "./CartProvider";
 import { PaginationBar } from "./ui/PaginationBar";
@@ -147,28 +147,20 @@ export function StorefrontCatalog({
   return (
     <section
       id="katalog"
-      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[1680px] flex-1 flex-col px-4 pt-8 pb-14 sm:px-6 lg:px-10"
+      className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col px-4 pt-8 pb-14 sm:px-6 lg:px-10"
     >
       <div className="mb-6 flex flex-col gap-4 border-b border-[#E5E5E5] pb-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-              {FEATURES.categories && selectedCategory !== "Semua"
-                ? selectedCategory
-                : "Katalog Produk"}
-            </h1>
-            {search.trim() && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-1 text-xs font-medium text-[#111111] hover:border-[#111111]"
-              >
-                Pencarian: &ldquo;{search.trim()}&rdquo;
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-[#666666]">{filtered.length} produk tersedia</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+            {FEATURES.categories && selectedCategory !== "Semua"
+              ? selectedCategory
+              : "Katalog Produk"}
+          </h1>
+          <p className="mt-0.5 text-sm text-[#666666]">
+            {search.trim() && filtered.length > 0
+              ? `${filtered.length} produk untuk "${search.trim()}"`
+              : `${filtered.length} produk tersedia`}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -208,7 +200,11 @@ export function StorefrontCatalog({
         <div className="flex min-h-[380px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#F7F7F7] px-6 py-16 text-center">
           <SlidersHorizontal className="mb-3 h-6 w-6 text-[#888888]" />
           <p className="text-sm font-semibold text-[#111111]">
-            {hasActiveFilter ? "Produk tidak ditemukan" : "Belum ada produk tersedia"}
+            {search.trim()
+              ? `Produk untuk "${search.trim()}" tidak ditemukan`
+              : hasActiveFilter
+              ? "Produk tidak ditemukan"
+              : "Belum ada produk tersedia"}
           </p>
           <p className="mt-1 text-xs text-[#666666]">
             {hasActiveFilter

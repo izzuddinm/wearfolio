@@ -12,7 +12,7 @@ export function Footer({ storeName = "WEARFOLIO" }: { storeName?: string }) {
           <Link href="/" className="hover:text-[#111111]">
             Katalog
           </Link>
-          <Link href="/#tentang-kami" className="hover:text-[#111111]">
+          <Link href="/about" className="hover:text-[#111111]">
             Tentang Kami
           </Link>
           <Link href="/track" className="hover:text-[#111111]">

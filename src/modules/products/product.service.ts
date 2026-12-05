@@ -27,6 +27,8 @@ function normalizeImages(rawBody: Record<string, unknown>): string[] {
   return [];
 }
 
+const ALPHANUMERIC_CODE_REGEX = /^[A-Z0-9]{3,}$/;
+
 function normalizeSkus(
   rawBody: Record<string, unknown>,
   spuCode: string,
@@ -40,9 +42,10 @@ function normalizeSkus(
       const color = String(row.color || "Standard").trim() || "Standard";
       const size = String(row.size || "M").trim().toUpperCase() || "M";
       const colorCode = color.replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase() || "STD";
+      const cleanSize = size.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() || "M";
       const skuCode =
         String(row.skuCode || "").trim().toUpperCase() ||
-        `${spuCode}-${colorCode}-${size}-${idx + 1}`;
+        `${spuCode}${colorCode}${cleanSize}${idx + 1}`;
       return {
         id: typeof row.id === "string" && row.id ? row.id : undefined,
         skuCode,
@@ -65,7 +68,7 @@ function normalizeSkus(
   const remainder = fallbackStock % effectiveSizes.length;
 
   return effectiveSizes.map((size, idx) => ({
-    skuCode: `${spuCode}-STD-${size}`,
+    skuCode: `${spuCode}STD${size.replace(/[^a-zA-Z0-9]/g, "")}`,
     color: "Standard",
     size,
     price: fallbackPrice,
@@ -109,6 +112,12 @@ export const productService = {
     const name = v.requireString("name", rawBody.name, "Nama produk", 2);
     const description = v.requireString("description", rawBody.description, "Deskripsi produk", 5);
     const spuCodeInput = v.requireString("spuCode", rawBody.spuCode, "Kode SPU", 3).toUpperCase();
+    if (spuCodeInput && !ALPHANUMERIC_CODE_REGEX.test(spuCodeInput)) {
+      v.addError(
+        "spuCode",
+        "Kode SPU hanya boleh berisi huruf dan angka tanpa spasi atau simbol"
+      );
+    }
     const images = normalizeImages(rawBody);
     if (images.length === 0) {
       v.addError("images", "Minimal 1 foto produk wajib diunggah");
@@ -119,7 +128,15 @@ export const productService = {
     if (Array.isArray(rawBody.skus) && rawBody.skus.length > 0) {
       rawBody.skus.forEach((s, idx) => {
         const row = (s ?? {}) as Record<string, unknown>;
-        v.requireString(`skus[${idx}].skuCode`, row.skuCode, `Kode SKU #${idx + 1}`, 3);
+        const skuStr = v
+          .requireString(`skus[${idx}].skuCode`, row.skuCode, `Kode SKU #${idx + 1}`, 3)
+          .toUpperCase();
+        if (skuStr && !ALPHANUMERIC_CODE_REGEX.test(skuStr)) {
+          v.addError(
+            `skus[${idx}].skuCode`,
+            `Kode SKU #${idx + 1} hanya boleh berisi huruf dan angka tanpa spasi atau simbol`
+          );
+        }
         v.requireString(`skus[${idx}].color`, row.color, `Warna SKU #${idx + 1}`, 1);
         v.requireString(`skus[${idx}].size`, row.size, `Ukuran SKU #${idx + 1}`, 1);
         v.requireMoney(`skus[${idx}].price`, row.price);
@@ -231,10 +248,28 @@ export const productService = {
         ? v.requireString("description", rawBody.description, "Deskripsi produk", 5)
         : existing.description;
 
+    if (rawBody.spuCode !== undefined) {
+      const spuClean = v.requireString("spuCode", rawBody.spuCode, "Kode SPU", 3).toUpperCase();
+      if (spuClean && !ALPHANUMERIC_CODE_REGEX.test(spuClean)) {
+        v.addError(
+          "spuCode",
+          "Kode SPU hanya boleh berisi huruf dan angka tanpa spasi atau simbol"
+        );
+      }
+    }
+
     if (Array.isArray(rawBody.skus) && rawBody.skus.length > 0) {
       rawBody.skus.forEach((s, idx) => {
         const row = (s ?? {}) as Record<string, unknown>;
-        v.requireString(`skus[${idx}].skuCode`, row.skuCode, `Kode SKU #${idx + 1}`, 3);
+        const skuStr = v
+          .requireString(`skus[${idx}].skuCode`, row.skuCode, `Kode SKU #${idx + 1}`, 3)
+          .toUpperCase();
+        if (skuStr && !ALPHANUMERIC_CODE_REGEX.test(skuStr)) {
+          v.addError(
+            `skus[${idx}].skuCode`,
+            `Kode SKU #${idx + 1} hanya boleh berisi huruf dan angka tanpa spasi atau simbol`
+          );
+        }
         v.requireString(`skus[${idx}].color`, row.color, `Warna SKU #${idx + 1}`, 1);
         v.requireString(`skus[${idx}].size`, row.size, `Ukuran SKU #${idx + 1}`, 1);
         v.requireMoney(`skus[${idx}].price`, row.price);
@@ -257,10 +292,34 @@ export const productService = {
     const nextSpu =
       typeof rawBody.spuCode === "string" && rawBody.spuCode.trim()
         ? rawBody.spuCode.trim().toUpperCase()
-        : existing.spuCode || `WF-SPU-${id.slice(-4).toUpperCase()}`;
+        : existing.spuCode || `WFSPU${id.slice(-4).toUpperCase()}`;
 
-    const [conflictSpu, resolvedCat] = await Promise.all([
+    const incomingSkuCodes =
+      Array.isArray(rawBody.skus) && rawBody.skus.length > 0
+        ? rawBody.skus.map((s) => String((s as Record<string, unknown>).skuCode || "").trim().toUpperCase())
+        : [];
+    if (incomingSkuCodes.length > 0) {
+      const seen = new Set<string>();
+      for (const code of incomingSkuCodes) {
+        if (seen.has(code)) {
+          throw new BusinessError(
+            "SKU_ALREADY_EXISTS",
+            `Kode SKU "${code}" duplikat di dalam form.`,
+            422
+          );
+        }
+        seen.add(code);
+      }
+    }
+
+    const [conflictSpu, conflictSkus, resolvedCat] = await Promise.all([
       nextSpu !== existing.spuCode ? productRepository.findBySpu(nextSpu) : Promise.resolve(null),
+      incomingSkuCodes.length > 0
+        ? prisma.productSku.findMany({
+            where: { skuCode: { in: incomingSkuCodes }, productId: { not: id } },
+            select: { skuCode: true },
+          })
+        : Promise.resolve([]),
       rawBody.categoryId !== undefined || rawBody.category !== undefined
         ? resolveCategory(rawBody)
         : Promise.resolve({ categoryId: existing.categoryId, category: existing.category }),
@@ -268,6 +327,13 @@ export const productService = {
 
     if (conflictSpu && conflictSpu.id !== id) {
       throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${nextSpu}" sudah digunakan.`, 422);
+    }
+    if (conflictSkus.length > 0) {
+      throw new BusinessError(
+        "SKU_ALREADY_EXISTS",
+        `Kode SKU "${conflictSkus[0].skuCode}" sudah digunakan produk lain.`,
+        422
+      );
     }
 
     const { categoryId, category } = resolvedCat;

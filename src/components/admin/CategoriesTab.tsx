@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { clearCategoriesCache } from "@/lib/category-cache";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import type { AdminCategory } from "./types";
 
 interface CategoriesTabProps {
@@ -22,6 +23,8 @@ export function CategoriesTab({
   const [catDesc, setCatDesc] = useState("");
   const [catSort, setCatSort] = useState("0");
   const [savingCat, setSavingCat] = useState(false);
+  const [pendingDeleteCat, setPendingDeleteCat] = useState<AdminCategory | null>(null);
+  const [deletingCat, setDeletingCat] = useState(false);
 
   const editingCat = editingCatId ? categories.find((c) => c.id === editingCatId) ?? null : null;
   const hasCatChanges = editingCat
@@ -78,15 +81,24 @@ export function CategoriesTab({
     }
   };
 
-  const handleDelete = async (cat: AdminCategory) => {
-    if (!confirm(`Hapus kategori "${cat.name}"?`)) return;
+  const handleDelete = (cat: AdminCategory) => {
+    setPendingDeleteCat(cat);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteCat) return;
+    const cat = pendingDeleteCat;
+    setDeletingCat(true);
     try {
       await apiRequest(`/api/categories/${cat.id}`, { method: "DELETE" });
       onCategoriesChange((prev) => prev.filter((c) => c.id !== cat.id));
       clearCategoriesCache();
       onToast("Kategori dihapus.");
+      setPendingDeleteCat(null);
     } catch (err) {
       onToast(formatApiError(err, "Gagal menghapus kategori."));
+    } finally {
+      setDeletingCat(false);
     }
   };
 
@@ -209,6 +221,18 @@ export function CategoriesTab({
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        open={Boolean(pendingDeleteCat)}
+        title="Hapus Kategori?"
+        description={`Kategori "${pendingDeleteCat?.name ?? ""}" akan dihapus dari daftar kategori.`}
+        confirmLabel="Ya, Hapus"
+        loadingLabel="Menghapus..."
+        tone="danger"
+        loading={deletingCat}
+        onCancel={() => setPendingDeleteCat(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
