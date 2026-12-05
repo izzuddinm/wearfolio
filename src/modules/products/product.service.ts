@@ -135,11 +135,6 @@ export const productService = {
     const baseStock = Number(rawBody.stock ?? 0);
     const rawSpu = spuCodeInput;
 
-    const existingSpu = await productRepository.findBySpu(rawSpu);
-    if (existingSpu) {
-      throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${rawSpu}" sudah digunakan.`, 422);
-    }
-
     const sizesStr =
       typeof rawBody.sizes === "string" && rawBody.sizes.trim()
         ? rawBody.sizes.trim()
@@ -159,10 +154,22 @@ export const productService = {
       skuSet.add(sku.skuCode);
     }
 
-    const existingSkus = await prisma.productSku.findMany({
-      where: { skuCode: { in: Array.from(skuSet) } },
-      select: { skuCode: true },
-    });
+    const baseSlug = slugify(name) || `product-${Date.now()}`;
+
+    // Run all 4 pre-checks in parallel (cuts 4 sequential DB round-trips down to 1!)
+    const [existingSpu, existingSkus, resolvedCat, existingSlug] = await Promise.all([
+      productRepository.findBySpu(rawSpu),
+      prisma.productSku.findMany({
+        where: { skuCode: { in: Array.from(skuSet) } },
+        select: { skuCode: true },
+      }),
+      resolveCategory(rawBody),
+      productRepository.findBySlug(baseSlug),
+    ]);
+
+    if (existingSpu) {
+      throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${rawSpu}" sudah digunakan.`, 422);
+    }
     if (existingSkus.length > 0) {
       throw new BusinessError(
         "SKU_ALREADY_EXISTS",
@@ -171,9 +178,7 @@ export const productService = {
       );
     }
 
-    const { categoryId, category } = await resolveCategory(rawBody);
-    const baseSlug = slugify(name) || `product-${Date.now()}`;
-    const existingSlug = await productRepository.findBySlug(baseSlug);
+    const { categoryId, category } = resolvedCat;
     const slug = existingSlug ? `${baseSlug}-${Math.floor(100 + Math.random() * 900)}` : baseSlug;
 
     const totalStock = skus.reduce((sum, s) => sum + s.stock, 0);
@@ -254,18 +259,18 @@ export const productService = {
         ? rawBody.spuCode.trim().toUpperCase()
         : existing.spuCode || `WF-SPU-${id.slice(-4).toUpperCase()}`;
 
-    if (nextSpu !== existing.spuCode) {
-      const conflictSpu = await productRepository.findBySpu(nextSpu);
-      if (conflictSpu && conflictSpu.id !== id) {
-        throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${nextSpu}" sudah digunakan.`, 422);
-      }
+    const [conflictSpu, resolvedCat] = await Promise.all([
+      nextSpu !== existing.spuCode ? productRepository.findBySpu(nextSpu) : Promise.resolve(null),
+      rawBody.categoryId !== undefined || rawBody.category !== undefined
+        ? resolveCategory(rawBody)
+        : Promise.resolve({ categoryId: existing.categoryId, category: existing.category }),
+    ]);
+
+    if (conflictSpu && conflictSpu.id !== id) {
+      throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${nextSpu}" sudah digunakan.`, 422);
     }
 
-    const { categoryId, category } =
-      rawBody.categoryId !== undefined || rawBody.category !== undefined
-        ? await resolveCategory(rawBody)
-        : { categoryId: existing.categoryId, category: existing.category };
-
+    const { categoryId, category } = resolvedCat;
     const isActive = rawBody.isActive !== undefined ? Boolean(rawBody.isActive) : existing.isActive;
 
     return prisma.$transaction(async (tx) => {
@@ -282,31 +287,40 @@ export const productService = {
           String(rawBody.sizes ?? existing.sizes)
         );
 
+        const existingSkuMap = new Map(existing.skus.map((s) => [s.id, s]));
         const keepIds = incomingSkus.map((s) => s.id).filter(Boolean) as string[];
-        // Remove SKUs deleted by admin
-        await tx.productSku.deleteMany({
-          where: {
-            productId: id,
-            ...(keepIds.length > 0 ? { id: { notIn: keepIds } } : {}),
-          },
+        const removedCount = existing.skus.filter((s) => !keepIds.includes(s.id)).length;
+
+        const newSkus = incomingSkus.filter((s) => !s.id);
+        const changedSkus = incomingSkus.filter((s) => {
+          if (!s.id) return false;
+          const prev = existingSkuMap.get(s.id);
+          if (!prev) return true;
+          return (
+            prev.skuCode !== s.skuCode ||
+            prev.color !== s.color ||
+            prev.size !== s.size ||
+            prev.price !== s.price ||
+            prev.stock !== s.stock ||
+            (prev.imageUrl || null) !== (s.imageUrl || null)
+          );
         });
 
-        for (const sku of incomingSkus) {
-          if (sku.id) {
-            await tx.productSku.update({
-              where: { id: sku.id },
-              data: {
-                skuCode: sku.skuCode,
-                color: sku.color,
-                size: sku.size,
-                price: sku.price,
-                stock: sku.stock,
-                imageUrl: sku.imageUrl || null,
+        const ops: Promise<unknown>[] = [];
+        if (removedCount > 0) {
+          ops.push(
+            tx.productSku.deleteMany({
+              where: {
+                productId: id,
+                ...(keepIds.length > 0 ? { id: { notIn: keepIds } } : {}),
               },
-            });
-          } else {
-            await tx.productSku.create({
-              data: {
+            })
+          );
+        }
+        if (newSkus.length > 0) {
+          ops.push(
+            tx.productSku.createMany({
+              data: newSkus.map((sku) => ({
                 productId: id,
                 skuCode: sku.skuCode,
                 color: sku.color,
@@ -314,9 +328,28 @@ export const productService = {
                 price: sku.price,
                 stock: sku.stock,
                 imageUrl: sku.imageUrl || null,
+              })),
+            })
+          );
+        }
+        for (const sku of changedSkus) {
+          ops.push(
+            tx.productSku.update({
+              where: { id: sku.id! },
+              data: {
+                skuCode: sku.skuCode,
+                color: sku.color,
+                size: sku.size,
+                price: sku.price,
+                stock: sku.stock,
+                imageUrl: sku.imageUrl || null,
               },
-            });
-          }
+            })
+          );
+        }
+
+        if (ops.length > 0) {
+          await Promise.all(ops);
         }
 
         totalStock = incomingSkus.reduce((sum, s) => sum + s.stock, 0);

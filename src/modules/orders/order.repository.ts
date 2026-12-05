@@ -17,18 +17,27 @@ export const orderRepository = {
     return { items, totalCount };
   },
 
-  findByOrderCode(orderCode: string) {
-    return prisma.order.findFirst({
-      where: { orderCode: { equals: orderCode, mode: "insensitive" } },
-      include: {
-        items: {
-          include: {
-            product: {
-              select: { slug: true, isActive: true },
-            },
+  async findByOrderCode(orderCode: string) {
+    const upper = orderCode.trim().toUpperCase();
+    const include = {
+      items: {
+        include: {
+          product: {
+            select: { slug: true, isActive: true },
           },
         },
       },
+    };
+    // Fast path: indexed unique lookup (orderCode is stored uppercase)
+    const exact = await prisma.order.findUnique({
+      where: { orderCode: upper },
+      include,
+    });
+    if (exact) return exact;
+
+    return prisma.order.findFirst({
+      where: { orderCode: { equals: upper, mode: "insensitive" } },
+      include,
     });
   },
 
@@ -117,19 +126,23 @@ export const orderRepository = {
         stockDeducted = false;
       }
 
-      // Resync Product.stock aggregate from its SKUs
-      for (const prodId of affectedProductIds) {
-        const agg = await tx.productSku.aggregate({
-          where: { productId: prodId },
-          _sum: { stock: true },
-        });
-        await tx.product.updateMany({
-          where: { id: prodId },
-          data: { stock: agg._sum.stock ?? 0 },
-        });
+      // Resync Product.stock aggregate from its SKUs in parallel
+      if (affectedProductIds.size > 0) {
+        await Promise.all(
+          Array.from(affectedProductIds).map(async (prodId) => {
+            const agg = await tx.productSku.aggregate({
+              where: { productId: prodId },
+              _sum: { stock: true },
+            });
+            await tx.product.updateMany({
+              where: { id: prodId },
+              data: { stock: agg._sum.stock ?? 0 },
+            });
+          })
+        );
       }
 
-      return tx.order.update({
+      const updatedOrder = await tx.order.update({
         where: { id: params.id },
         data: {
           status: targetStatus,
@@ -139,12 +152,18 @@ export const orderRepository = {
         },
         include: { items: true },
       });
+
+      return { updatedOrder, affectedIds: Array.from(affectedProductIds) };
     });
 
-    const products = await prisma.product.findMany({
-      include: { skus: { orderBy: { createdAt: "asc" } }, categoryRef: true },
-      orderBy: { createdAt: "desc" },
-    });
-    return { order, products };
+    // Only fetch products whose stock actually changed (0 extra queries when just updating resi/courier!)
+    const updatedProducts =
+      order.affectedIds.length > 0
+        ? await prisma.product.findMany({
+            where: { id: { in: order.affectedIds } },
+            include: { skus: { orderBy: { createdAt: "asc" } }, categoryRef: true },
+          })
+        : [];
+    return { order: order.updatedOrder, updatedProducts };
   },
 };

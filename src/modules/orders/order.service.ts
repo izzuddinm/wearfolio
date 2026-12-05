@@ -30,7 +30,10 @@ export const orderService = {
     const code = v.requireString("code", rawCode ?? "").toUpperCase();
     v.throwIfInvalid();
 
-    const order = await orderRepository.findByOrderCode(code);
+    const [order, settings] = await Promise.all([
+      orderRepository.findByOrderCode(code),
+      settingsService.get(),
+    ]);
     if (!order) {
       throw new NotFoundError(
         "ORDER_NOT_FOUND",
@@ -38,7 +41,6 @@ export const orderService = {
       );
     }
 
-    const settings = await settingsService.get();
     return { order, settings };
   },
 

@@ -79,14 +79,25 @@ function parsePaymentMethods(raw: unknown): PaymentMethodItem[] {
   return DEFAULT_PAYMENT_METHODS;
 }
 
+let cachedSettings: (typeof DEFAULT_STORE_SETTINGS & { updatedAt?: Date }) | null = null;
+let cachedSettingsAt = 0;
+const SETTINGS_TTL_MS = 60_000;
+
 export const settingsService = {
   async get() {
+    if (cachedSettings && Date.now() - cachedSettingsAt < SETTINGS_TTL_MS) {
+      return cachedSettings;
+    }
     const row = await prisma.storeSetting.findUnique({ where: { id: 1 } });
-    if (!row) return DEFAULT_STORE_SETTINGS;
-    return {
-      ...row,
-      paymentMethods: parsePaymentMethods(row.paymentMethods),
-    };
+    const resolved = row
+      ? {
+          ...row,
+          paymentMethods: parsePaymentMethods(row.paymentMethods),
+        }
+      : DEFAULT_STORE_SETTINGS;
+    cachedSettings = resolved;
+    cachedSettingsAt = Date.now();
+    return resolved;
   },
 
   async update(rawBody: Record<string, unknown>) {
@@ -131,9 +142,12 @@ export const settingsService = {
       create: { id: 1, ...data },
     });
 
-    return {
+    const result = {
       ...saved,
       paymentMethods: parsePaymentMethods(saved.paymentMethods),
     };
+    cachedSettings = result;
+    cachedSettingsAt = Date.now();
+    return result;
   },
 };

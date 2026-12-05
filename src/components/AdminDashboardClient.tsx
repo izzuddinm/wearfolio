@@ -576,24 +576,39 @@ export function AdminDashboardClient({
     setOrderError("");
 
     try {
-      const res = await apiRequest<{ order: AdminOrder; products: AdminProduct[] }>(
-        `/api/orders/${selectedOrder.id}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            status: targetStatus,
-            courier: targetCourier,
-            trackingNumber: targetResi,
-          }),
-        }
-      );
+      const res = await apiRequest<{
+        order: AdminOrder;
+        updatedProducts?: AdminProduct[];
+        products?: AdminProduct[];
+      }>(`/api/orders/${selectedOrder.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: targetStatus,
+          courier: targetCourier,
+          trackingNumber: targetResi,
+        }),
+      });
 
       if (res.data) {
         setOrders((prev) =>
           prev.map((o) => (o.id === selectedOrder.id ? res.data!.order : o))
         );
         setOrderStatus(res.data.order.status);
-        if (Array.isArray(res.data.products)) {
+        const changed = res.data.updatedProducts;
+        if (Array.isArray(changed) && changed.length > 0) {
+          const changedMap = new Map(
+            changed.map((p) => [
+              p.id,
+              {
+                ...p,
+                spuCode: p.spuCode || "",
+                images: p.images?.length ? p.images : [p.imageUrl],
+                skus: p.skus || [],
+              },
+            ])
+          );
+          setProducts((prev) => prev.map((p) => changedMap.get(p.id) ?? p));
+        } else if (Array.isArray(res.data.products)) {
           setProducts(
             res.data.products.map((p) => ({
               ...p,
@@ -603,7 +618,7 @@ export function AdminDashboardClient({
             }))
           );
         }
-        showToast(`Pesanan ${selectedOrder.orderCode} diperbarui & stok SKU disinkronkan!`);
+        showToast(`Pesanan ${selectedOrder.orderCode} diperbarui!`);
       }
     } catch (err) {
       setOrderError(formatApiError(err, "Gagal update pesanan."));
