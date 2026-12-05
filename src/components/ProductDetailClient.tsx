@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Minus, Plus, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
+import { FEATURES } from "@/lib/features";
 import { useCart } from "./CartProvider";
 import type { PublicProduct } from "./StorefrontCatalog";
 
@@ -13,6 +14,7 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
   const gallery = useMemo(() => {
     const base =
       product.images && product.images.length > 0 ? product.images : [product.imageUrl];
+    if (!FEATURES.skuImages) return Array.from(new Set(base));
     const skuImgs = skus
       .map((s) => s.imageUrl)
       .filter((u): u is string => Boolean(u && u.trim()));
@@ -62,7 +64,7 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
     const firstForColor = skus.find((s) => s.color === color);
     if (firstForColor) {
       setSelectedSize(firstForColor.size);
-      if (firstForColor.imageUrl) setActiveImage(firstForColor.imageUrl);
+      if (FEATURES.skuImages && firstForColor.imageUrl) setActiveImage(firstForColor.imageUrl);
     }
     setQuantity(1);
   };
@@ -70,7 +72,7 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
   const handleSelectSize = (size: string) => {
     setSelectedSize(size);
     const matched = skus.find((s) => s.color === selectedColor && s.size === size);
-    if (matched?.imageUrl) setActiveImage(matched.imageUrl);
+    if (FEATURES.skuImages && matched?.imageUrl) setActiveImage(matched.imageUrl);
     setQuantity(1);
   };
 

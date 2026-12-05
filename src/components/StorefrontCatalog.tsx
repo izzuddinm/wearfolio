@@ -6,6 +6,7 @@ import { Plus, SlidersHorizontal, X } from "lucide-react";
 import { formatRupiah, PRODUCT_CATEGORIES } from "@/lib/format";
 import { useCart } from "./CartProvider";
 import { PaginationBar } from "./ui/PaginationBar";
+import { FEATURES } from "@/lib/features";
 import { readCategoriesCache, saveCategoriesCache } from "@/lib/category-cache";
 
 export interface PublicProductSku {
@@ -238,7 +239,7 @@ export function StorefrontCatalog({
                 skus.find((s) => s.color === activeColor) ||
                 null;
 
-              const displayImage = activeSku?.imageUrl || product.imageUrl;
+              const displayImage = (FEATURES.skuImages && activeSku?.imageUrl) || product.imageUrl;
               const displayPrice = activeSku ? activeSku.price : product.price;
               const displayStock = activeSku ? activeSku.stock : product.stock;
               const outOfStock = displayStock <= 0;

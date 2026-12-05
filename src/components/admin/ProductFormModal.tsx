@@ -5,6 +5,7 @@ import { Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { digitsOnly } from "@/lib/image-compress";
 import { uploadCompressedImage } from "@/lib/upload-client";
+import { FEATURES } from "@/lib/features";
 import {
   MAX_PRODUCT_IMAGES,
   type AdminCategory,
@@ -508,46 +509,48 @@ export function ProductFormModal({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2 border-t border-[#F0F0F0] pt-2">
-                    {sku.imageUrl ? (
-                      <img
-                        src={sku.imageUrl}
-                        alt={sku.skuCode}
-                        className="h-8 w-8 shrink-0 rounded border border-[#E5E5E5] object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[9px] text-[#888888]">
-                        Foto
-                      </div>
-                    )}
-                    <input
-                      type="text"
-                      value={sku.imageUrl || ""}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          skus: prev.skus.map((r, i) =>
-                            i === idx ? { ...r, imageUrl: e.target.value } : r
-                          ),
-                        }))
-                      }
-                      placeholder="URL foto khusus SKU ini (opsional)"
-                      className="flex-1 rounded border border-[#E5E5E5] px-2 py-1 text-[11px] focus:border-[#111111] focus:outline-none"
-                    />
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]">
-                      <Upload className="h-3 w-3" />
-                      Unggah
+                  {FEATURES.skuImages && (
+                    <div className="flex items-center gap-2 border-t border-[#F0F0F0] pt-2">
+                      {sku.imageUrl ? (
+                        <img
+                          src={sku.imageUrl}
+                          alt={sku.skuCode}
+                          className="h-8 w-8 shrink-0 rounded border border-[#E5E5E5] object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[9px] text-[#888888]">
+                          Foto
+                        </div>
+                      )}
                       <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleUploadSkuImage(idx, file);
-                        }}
+                        type="text"
+                        value={sku.imageUrl || ""}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            skus: prev.skus.map((r, i) =>
+                              i === idx ? { ...r, imageUrl: e.target.value } : r
+                            ),
+                          }))
+                        }
+                        placeholder="URL foto khusus SKU ini (opsional)"
+                        className="flex-1 rounded border border-[#E5E5E5] px-2 py-1 text-[11px] focus:border-[#111111] focus:outline-none"
                       />
-                    </label>
-                  </div>
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]">
+                        <Upload className="h-3 w-3" />
+                        Unggah
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadSkuImage(idx, file);
+                          }}
+                        />
+                      </label>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
