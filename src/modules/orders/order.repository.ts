@@ -1,0 +1,150 @@
+import { prisma } from "@/lib/prisma";
+import { BusinessError, NotFoundError } from "@/core/errors/app-error";
+
+const CONFIRMED_STATUSES = new Set(["PROCESSING", "SHIPPED", "COMPLETED"]);
+
+export const orderRepository = {
+  async findPaginated(page: number, pageSize: number) {
+    const [items, totalCount] = await Promise.all([
+      prisma.order.findMany({
+        include: { items: true },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.order.count(),
+    ]);
+    return { items, totalCount };
+  },
+
+  findByOrderCode(orderCode: string) {
+    return prisma.order.findFirst({
+      where: { orderCode: { equals: orderCode, mode: "insensitive" } },
+      include: {
+        items: {
+          include: {
+            product: {
+              select: { slug: true, isActive: true },
+            },
+          },
+        },
+      },
+    });
+  },
+
+  /**
+   * Atomically updates order status + tracking number while synchronizing inventory at BOTH SKU & Product level:
+   * - Unconfirmed -> Confirmed: verifies real-time SKU stock >= qty and decrements SKU + Product stock atomically.
+   * - Confirmed -> Cancelled/Pending: restores SKU + Product stock atomically.
+   */
+  async updateWithInventorySync(params: {
+    id: string;
+    nextStatus?: string;
+    nextCourier?: string | null;
+    nextTracking?: string | null;
+  }) {
+    const order = await prisma.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({
+        where: { id: params.id },
+        include: { items: true },
+      });
+
+      if (!existing) {
+        throw new NotFoundError("ORDER_NOT_FOUND", "Pesanan tidak ditemukan.");
+      }
+
+      const targetStatus = params.nextStatus ?? existing.status;
+      const shouldBeDeducted = CONFIRMED_STATUSES.has(targetStatus);
+      let stockDeducted = existing.stockDeducted;
+
+      const affectedProductIds = new Set<string>();
+
+      if (shouldBeDeducted && !existing.stockDeducted) {
+        for (const item of existing.items) {
+          if (item.skuId) {
+            const res = await tx.productSku.updateMany({
+              where: { id: item.skuId, stock: { gte: item.quantity } },
+              data: { stock: { decrement: item.quantity } },
+            });
+            if (res.count === 0) {
+              const curr = await tx.productSku.findUnique({
+                where: { id: item.skuId },
+                select: { skuCode: true, stock: true },
+              });
+              throw new BusinessError(
+                "INSUFFICIENT_STOCK",
+                `Stok SKU ${curr?.skuCode ?? item.skuCode ?? item.productName} tidak mencukupi (tersisa ${curr?.stock ?? 0}, dibutuhkan ${item.quantity}).`,
+                422
+              );
+            }
+            if (item.productId) affectedProductIds.add(item.productId);
+          } else if (item.productId) {
+            const res = await tx.product.updateMany({
+              where: { id: item.productId, stock: { gte: item.quantity } },
+              data: { stock: { decrement: item.quantity } },
+            });
+            if (res.count === 0) {
+              const curr = await tx.product.findUnique({
+                where: { id: item.productId },
+                select: { name: true, stock: true },
+              });
+              throw new BusinessError(
+                "INSUFFICIENT_STOCK",
+                `Stok "${curr?.name ?? item.productName}" tidak mencukupi (tersisa ${curr?.stock ?? 0}, dibutuhkan ${item.quantity}).`,
+                422
+              );
+            }
+          }
+        }
+        stockDeducted = true;
+      }
+
+      if (!shouldBeDeducted && existing.stockDeducted) {
+        for (const item of existing.items) {
+          if (item.skuId) {
+            await tx.productSku.updateMany({
+              where: { id: item.skuId },
+              data: { stock: { increment: item.quantity } },
+            });
+            if (item.productId) affectedProductIds.add(item.productId);
+          } else if (item.productId) {
+            await tx.product.updateMany({
+              where: { id: item.productId },
+              data: { stock: { increment: item.quantity } },
+            });
+          }
+        }
+        stockDeducted = false;
+      }
+
+      // Resync Product.stock aggregate from its SKUs
+      for (const prodId of affectedProductIds) {
+        const agg = await tx.productSku.aggregate({
+          where: { productId: prodId },
+          _sum: { stock: true },
+        });
+        await tx.product.updateMany({
+          where: { id: prodId },
+          data: { stock: agg._sum.stock ?? 0 },
+        });
+      }
+
+      return tx.order.update({
+        where: { id: params.id },
+        data: {
+          status: targetStatus,
+          stockDeducted,
+          ...(params.nextCourier !== undefined ? { courier: params.nextCourier } : {}),
+          ...(params.nextTracking !== undefined ? { trackingNumber: params.nextTracking } : {}),
+        },
+        include: { items: true },
+      });
+    });
+
+    const products = await prisma.product.findMany({
+      include: { skus: { orderBy: { createdAt: "asc" } }, categoryRef: true },
+      orderBy: { createdAt: "desc" },
+    });
+    return { order, products };
+  },
+};

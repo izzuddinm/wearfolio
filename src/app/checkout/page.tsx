@@ -1,0 +1,531 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Building2,
+  Check,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  MessageCircle,
+  PackageSearch,
+  QrCode,
+  ShoppingBag,
+  Wallet,
+} from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { useCart } from "@/components/CartProvider";
+import { buildWhatsAppPaymentUrl, formatRupiah } from "@/lib/format";
+import { apiRequest, formatApiError } from "@/lib/api-client";
+import { sanitizePhoneInput } from "@/lib/image-compress";
+import type { PaymentMethodItem, PaymentMethodType } from "@/modules/settings/settings.service";
+
+interface CreatedOrder {
+  id: string;
+  orderCode: string;
+  customerName: string;
+  customerWhatsapp: string;
+  shippingAddress: string;
+  notes?: string | null;
+  totalAmount: number;
+  status: string;
+  items: {
+    id: string;
+    skuCode?: string | null;
+    color?: string | null;
+    productName: string;
+    productImage: string;
+    size: string;
+    quantity: number;
+    price: number;
+  }[];
+}
+
+interface StoreSettings {
+  storeName: string;
+  whatsappNumber: string;
+  paymentMethods: PaymentMethodItem[];
+}
+
+function MethodIcon({ type }: { type: PaymentMethodType }) {
+  if (type === "QRIS") return <QrCode className="h-4 w-4" />;
+  if (type === "EWALLET") return <Wallet className="h-4 w-4" />;
+  if (type === "BANK_TRANSFER") return <Building2 className="h-4 w-4" />;
+  return <CreditCard className="h-4 w-4" />;
+}
+
+export default function CheckoutPage() {
+  const { items, totalPrice, clearCart } = useCart();
+  const [customerName, setCustomerName] = useState("");
+  const [customerWhatsapp, setCustomerWhatsapp] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState(false);
+
+  const [settings, setSettings] = useState<StoreSettings>({
+    storeName: "WEARFOLIO",
+    whatsappNumber: "6285935362341",
+    paymentMethods: [
+      {
+        id: "pm-qris",
+        type: "QRIS",
+        label: "QRIS All Payment",
+        accountNumber: "",
+        accountHolder: "WEARFOLIO OFFICIAL STORE",
+        qrImageUrl: "/images/qris-default.svg",
+        isActive: true,
+      },
+    ],
+  });
+
+  const activeMethods = useMemo(
+    () => settings.paymentMethods.filter((m) => m.isActive),
+    [settings.paymentMethods]
+  );
+  const [selectedMethodId, setSelectedMethodId] = useState<string>("pm-qris");
+
+  const activeMethod = useMemo(
+    () => activeMethods.find((m) => m.id === selectedMethodId) || activeMethods[0] || null,
+    [activeMethods, selectedMethodId]
+  );
+
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem("wearfolio_settings_cache_v1");
+      if (cached) {
+        const parsed = JSON.parse(cached) as { data: StoreSettings; ts: number };
+        if (parsed.data && Date.now() - parsed.ts < 5 * 60 * 1000) {
+          setSettings(parsed.data);
+          const firstActive = parsed.data.paymentMethods?.find((m) => m.isActive);
+          if (firstActive) setSelectedMethodId(firstActive.id);
+          return;
+        }
+      }
+    } catch {}
+
+    apiRequest<StoreSettings>("/api/settings")
+      .then((res) => {
+        if (res.data) {
+          setSettings(res.data);
+          const firstActive = res.data.paymentMethods?.find((m) => m.isActive);
+          if (firstActive) setSelectedMethodId(firstActive.id);
+          try {
+            localStorage.setItem(
+              "wearfolio_settings_cache_v1",
+              JSON.stringify({ data: res.data, ts: Date.now() })
+            );
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (items.length === 0) {
+      setError("Keranjang belanjamu masih kosong.");
+      return;
+    }
+    setSubmitting(true);
+
+    try {
+      const res = await apiRequest<CreatedOrder>("/api/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          customerName,
+          customerWhatsapp,
+          shippingAddress,
+          notes,
+          items: items.map((i) => ({
+            productId: i.productId,
+            skuId: i.skuId,
+            size: i.size,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+
+      if (res.data) {
+        setCreatedOrder(res.data);
+        clearCart();
+      }
+    } catch (err) {
+      setError(formatApiError(err, "Gagal membuat pesanan."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCopy = (val: string, kind: "code" | "acc") => {
+    navigator.clipboard.writeText(val);
+    if (kind === "code") {
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    } else {
+      setCopiedAccount(true);
+      setTimeout(() => setCopiedAccount(false), 1800);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F7F7F7]">
+      <Navbar storeName={settings.storeName} />
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+        {createdOrder ? (
+          <div className="mx-auto max-w-xl rounded-lg border border-[#E5E5E5] bg-white p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-4">
+              <div>
+                <p className="text-xs font-medium text-[#666666]">Pembayaran Pesanan</p>
+                <h1 className="mt-0.5 text-xl font-bold text-[#111111]">
+                  Selesaikan Pembayaran
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(createdOrder.orderCode, "code")}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-[#F7F7F7] px-3 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+              >
+                <span>{createdOrder.orderCode}</span>
+                {copiedCode ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[#666666]" />
+                )}
+              </button>
+            </div>
+
+            {/* Dynamic Payment Channel Selector */}
+            {activeMethods.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {activeMethods.map((pm) => {
+                  const selected = activeMethod?.id === pm.id;
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setSelectedMethodId(pm.id)}
+                      className={`inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold transition ${
+                        selected
+                          ? "border-[#111111] bg-[#111111] text-white"
+                          : "border-[#E5E5E5] bg-[#F7F7F7] text-[#444444] hover:border-[#111111]"
+                      }`}
+                    >
+                      <MethodIcon type={pm.type} />
+                      <span>{pm.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Selected Channel Details */}
+            {activeMethod && (
+              <div className="mt-4 flex flex-col items-center rounded-lg border border-[#E5E5E5] bg-[#F7F7F7] p-6 text-center">
+                <p className="text-xs font-semibold text-[#111111]">{activeMethod.label}</p>
+
+                {activeMethod.qrImageUrl && (
+                  <img
+                    src={activeMethod.qrImageUrl}
+                    alt={activeMethod.label}
+                    className="mt-3 w-56 max-w-full rounded-md border border-[#E5E5E5] bg-white p-2"
+                  />
+                )}
+
+                {activeMethod.accountNumber && (
+                  <div className="mt-3 w-full max-w-sm rounded-md border border-[#E5E5E5] bg-white p-4 text-left">
+                    <p className="text-[11px] font-medium text-[#666666]">
+                      {activeMethod.type === "EWALLET"
+                        ? "Nomor E-Wallet / HP"
+                        : "Nomor Rekening / Tujuan"}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-[#F7F7F7] px-3 py-2">
+                      <span className="text-base font-bold tracking-wide text-[#111111]">
+                        {activeMethod.accountNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(activeMethod.accountNumber, "acc")}
+                        className="inline-flex items-center gap-1 rounded bg-[#111111] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+                      >
+                        {copiedAccount ? (
+                          <>
+                            <Check className="h-3 w-3" /> Disalin
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" /> Salin
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeMethod.accountHolder && (
+                  <p className="mt-2.5 text-xs text-[#666666]">
+                    a.n. <strong className="text-[#111111]">{activeMethod.accountHolder}</strong>
+                  </p>
+                )}
+
+                <p className="mt-4 text-xs text-[#666666]">Total yang harus dibayar</p>
+                <p className="mt-0.5 text-2xl font-bold text-[#111111]">
+                  {formatRupiah(createdOrder.totalAmount)}
+                </p>
+                <p className="mt-2 text-[11px] text-[#666666]">
+                  Stok diamankan setelah pembayaran diverifikasi oleh Admin.
+                </p>
+              </div>
+            )}
+
+            {/* Order Items Summary */}
+            <div className="mt-5 rounded-md border border-[#E5E5E5] bg-white p-4">
+              <p className="text-xs font-semibold text-[#666666]">
+                Ringkasan Pesanan ({createdOrder.items.length} item)
+              </p>
+              <ul className="mt-2.5 space-y-2 text-xs">
+                {createdOrder.items.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between text-[#444444]">
+                    <span>
+                      {item.productName}{" "}
+                      <span className="text-[#888888]">
+                        ({item.size}) x{item.quantity}
+                      </span>
+                    </span>
+                    <span className="font-semibold text-[#111111]">
+                      {formatRupiah(item.price * item.quantity)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-6 space-y-3">
+              <a
+                href={buildWhatsAppPaymentUrl({
+                  adminWhatsapp: settings.whatsappNumber,
+                  storeName: settings.storeName,
+                  orderCode: createdOrder.orderCode,
+                  customerName: createdOrder.customerName,
+                  customerWhatsapp: createdOrder.customerWhatsapp,
+                  shippingAddress: createdOrder.shippingAddress,
+                  notes: createdOrder.notes,
+                  totalAmount: createdOrder.totalAmount,
+                  paymentMethod: activeMethod?.label || "QRIS",
+                  items: createdOrder.items,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#16A34A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#15803D]"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Kirim Bukti Bayar via WhatsApp
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+
+              <Link
+                href={`/track?code=${encodeURIComponent(createdOrder.orderCode)}`}
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E5E5E5] bg-white px-5 py-2.5 text-sm font-medium text-[#111111] transition hover:border-[#111111]"
+              >
+                <PackageSearch className="h-4 w-4" />
+                Lacak Status &amp; Resi Pesanan Ini
+              </Link>
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="mx-auto max-w-md rounded-lg border border-[#E5E5E5] bg-white p-10 text-center">
+            <ShoppingBag className="mx-auto h-10 w-10 text-[#CCCCCC]" />
+            <h1 className="mt-4 text-lg font-bold text-[#111111]">Keranjang Kosong</h1>
+            <p className="mt-1 text-xs text-[#666666]">
+              Tambahkan produk ke keranjang terlebih dahulu sebelum checkout.
+            </p>
+            <Link
+              href="/"
+              className="mt-6 inline-block rounded-md bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+            >
+              Belanja Sekarang
+            </Link>
+          </div>
+        ) : (
+          <>
+            <Link
+              href="/"
+              className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#666666] hover:text-[#111111]"
+            >
+              <ArrowLeft className="h-4 w-4" /> Kembali ke Katalog
+            </Link>
+
+            <div className="grid gap-8 lg:grid-cols-12">
+              <form
+                onSubmit={handleCheckout}
+                className="rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-7"
+              >
+                <h1 className="text-xl font-bold text-[#111111]">Data Pengiriman</h1>
+                <p className="mt-1 text-xs text-[#666666]">
+                  Tanpa perlu login. Kamu akan langsung mendapatkan Kode Order untuk pelacakan resi.
+                </p>
+
+                {error && (
+                  <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                <div className="mt-5 space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+                      Nama Lengkap *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Contoh: Raka Pratama"
+                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+                      Nomor WhatsApp Aktif * (08 / 62 / +62)
+                    </label>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      pattern="^(\+62|62|0)[0-9]{8,13}$"
+                      required
+                      minLength={9}
+                      maxLength={16}
+                      value={customerWhatsapp}
+                      onChange={(e) => setCustomerWhatsapp(sanitizePhoneInput(e.target.value, 16))}
+                      placeholder="Contoh: 081234567890 atau +6281234567890"
+                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+                      Alamat Pengiriman Lengkap *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={shippingAddress}
+                      onChange={(e) => setShippingAddress(e.target.value)}
+                      placeholder="Nama jalan, nomor rumah, RT/RW, kecamatan, kota, kode pos"
+                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+                      Catatan (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Misal: titip ke satpam / request packing kado"
+                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+
+                  {activeMethods.length > 0 && (
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+                        Pilih Metode Pembayaran
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {activeMethods.map((pm) => {
+                          const selected = activeMethod?.id === pm.id;
+                          return (
+                            <button
+                              key={pm.id}
+                              type="button"
+                              onClick={() => setSelectedMethodId(pm.id)}
+                              className={`inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-xs font-semibold transition ${
+                                selected
+                                  ? "border-[#111111] bg-[#111111] text-white"
+                                  : "border-[#E5E5E5] bg-white text-[#444444] hover:border-[#111111]"
+                              }`}
+                            >
+                              <MethodIcon type={pm.type} />
+                              <span>{pm.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="mt-6 w-full rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-50"
+                >
+                  {submitting
+                    ? "Memproses Pesanan..."
+                    : `Buat Pesanan (${activeMethod?.label || "Bayar"})`}
+                </button>
+              </form>
+
+              <div className="h-fit rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-5">
+                <h2 className="text-base font-bold text-[#111111]">Ringkasan Keranjang</h2>
+                <ul className="mt-4 divide-y divide-[#F0F0F0]">
+                  {items.map((item) => (
+                    <li
+                      key={`${item.productId}-${item.skuId || item.size}`}
+                      className="flex items-center gap-3 py-3"
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="h-14 w-14 rounded-md border border-[#E5E5E5] object-cover"
+                      />
+                      <div className="flex-1">
+                        <p className="line-clamp-1 text-xs font-semibold text-[#111111]">
+                          {item.name}
+                        </p>
+                        <p className="text-xs text-[#666666]">
+                          {item.color && item.color !== "Standard" ? `${item.color} / ` : ""}
+                          Size {item.size} • x{item.quantity}
+                        </p>
+                      </div>
+                      <p className="text-xs font-semibold text-[#111111]">
+                        {formatRupiah(item.price * item.quantity)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                  <div className="flex items-center justify-between text-xs text-[#666666]">
+                    <span>Metode Pembayaran</span>
+                    <span className="font-semibold text-[#111111]">
+                      {activeMethod?.label || "-"}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-sm font-medium text-[#666666]">Total Bayar</span>
+                    <span className="text-lg font-bold text-[#111111]">
+                      {formatRupiah(totalPrice)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+
+      <Footer storeName={settings.storeName} />
+    </div>
+  );
+}

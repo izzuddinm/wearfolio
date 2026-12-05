@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Lock } from "lucide-react";
+import { apiRequest, formatApiError } from "@/lib/api-client";
+
+export default function AdminLoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("admin@wearfolio.id");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+
+      router.push("/admin");
+      router.refresh();
+    } catch (err) {
+      setError(formatApiError(err, "Login gagal."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F7F7] px-4">
+      <div className="w-full max-w-md rounded-lg border border-[#E5E5E5] bg-white p-8">
+        <div className="mb-6 text-center">
+          <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
+            WEARFOLIO
+          </p>
+          <h1 className="mt-2 text-xl font-bold text-[#111111]">Login Super Admin</h1>
+          <p className="mt-1 text-xs text-[#666666]">
+            Masuk untuk mengelola katalog produk, pesanan, dan nomor resi.
+          </p>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+              Email Super Admin
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@wearfolio.id"
+              className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#333333]">Password</label>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-md border border-[#E5E5E5] py-2.5 pl-10 pr-4 text-sm focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-50"
+          >
+            {loading ? "Memverifikasi..." : "Masuk ke Admin Portal"}
+          </button>
+        </form>
+
+        <div className="mt-6 border-t border-[#F0F0F0] pt-4 text-center">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#666666] hover:text-[#111111]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Website Public
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

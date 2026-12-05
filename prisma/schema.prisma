@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("SUPER_ADMIN")
+  createdAt    DateTime @default(now())
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id          String       @id @default(cuid())
+  spuCode     String?      @unique
+  slug        String       @unique
+  name        String
+  category    String
+  categoryId  String?
+  categoryRef Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  price       Int
+  stock       Int          @default(0)
+  sizes       String       @default("S,M,L,XL")
+  description String
+  imageUrl    String
+  images      String[]     @default([])
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  skus        ProductSku[]
+  orderItems  OrderItem[]
+}
+
+model ProductSku {
+  id         String      @id @default(cuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  skuCode    String      @unique
+  color      String      @default("Default")
+  size       String
+  price      Int
+  stock      Int         @default(0)
+  imageUrl   String?
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  orderItems OrderItem[]
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  orderCode        String      @unique
+  customerName     String
+  customerWhatsapp String
+  shippingAddress  String
+  notes            String?
+  totalAmount      Int
+  status           String      @default("PENDING_PAYMENT")
+  stockDeducted    Boolean     @default(false)
+  courier          String?
+  trackingNumber   String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  items            OrderItem[]
+}
+
+model OrderItem {
+  id           String      @id @default(cuid())
+  orderId      String
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  skuId        String?
+  sku          ProductSku? @relation(fields: [skuId], references: [id], onDelete: SetNull)
+  skuCode      String?
+  color        String?
+  productName  String
+  productImage String
+  size         String
+  quantity     Int
+  price        Int
+}
+
+model StoreSetting {
+  id                Int      @id @default(1)
+  storeName         String   @default("WEARFOLIO")
+  whatsappNumber    String   @default("6285935362341")
+  qrisImageUrl      String   @default("/images/qris-default.svg")
+  qrisMerchantName  String   @default("WEARFOLIO OFFICIAL STORE")
+  bankName          String   @default("BCA")
+  bankAccountNumber String   @default("1234567890")
+  bankAccountHolder String   @default("WEARFOLIO OFFICIAL")
+  paymentMethods    Json     @default("[]")
+  aboutDescription  String   @default("WEARFOLIO menyediakan pakaian harian berkualitas dengan potongan rapi dan bahan yang nyaman dipakai seharian. Semua produk diproduksi terbatas dengan kontrol kualitas ketat dan pengiriman setiap hari.")
+  storeLocation     String   @default("Jakarta, Indonesia")
+  operationalHours  String   @default("Senin - Sabtu, 09.00 - 17.00 WIB")
+  instagramHandle   String   @default("@wearfolio.id")
+  updatedAt         DateTime @updatedAt
+}

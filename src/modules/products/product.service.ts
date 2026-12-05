@@ -1,0 +1,355 @@
+import { prisma } from "@/lib/prisma";
+import { BusinessError, NotFoundError } from "@/core/errors/app-error";
+import { Validator } from "@/core/validation/validator";
+import { slugify } from "@/lib/format";
+import { productRepository, type ProductFilterInput } from "./product.repository";
+
+export interface IncomingSkuInput {
+  id?: string;
+  skuCode: string;
+  color: string;
+  size: string;
+  price: number;
+  stock: number;
+  imageUrl?: string | null;
+}
+
+function normalizeImages(rawBody: Record<string, unknown>): string[] {
+  if (Array.isArray(rawBody.images)) {
+    const cleaned = rawBody.images
+      .map((u) => (typeof u === "string" ? u.trim() : ""))
+      .filter(Boolean);
+    if (cleaned.length > 0) return cleaned;
+  }
+  if (typeof rawBody.imageUrl === "string" && rawBody.imageUrl.trim()) {
+    return [rawBody.imageUrl.trim()];
+  }
+  return [];
+}
+
+function normalizeSkus(
+  rawBody: Record<string, unknown>,
+  spuCode: string,
+  fallbackPrice: number,
+  fallbackStock: number,
+  fallbackSizes: string
+): IncomingSkuInput[] {
+  if (Array.isArray(rawBody.skus) && rawBody.skus.length > 0) {
+    return rawBody.skus.map((item, idx) => {
+      const row = item as Record<string, unknown>;
+      const color = String(row.color || "Standard").trim() || "Standard";
+      const size = String(row.size || "M").trim().toUpperCase() || "M";
+      const colorCode = color.replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase() || "STD";
+      const skuCode =
+        String(row.skuCode || "").trim().toUpperCase() ||
+        `${spuCode}-${colorCode}-${size}-${idx + 1}`;
+      return {
+        id: typeof row.id === "string" && row.id ? row.id : undefined,
+        skuCode,
+        color,
+        size,
+        price: Math.max(0, Math.round(Number(row.price ?? fallbackPrice) || 0)),
+        stock: Math.max(0, Math.round(Number(row.stock ?? 0) || 0)),
+        imageUrl: typeof row.imageUrl === "string" && row.imageUrl.trim() ? row.imageUrl.trim() : null,
+      };
+    });
+  }
+
+  // Fallback auto-generate SKUs from comma-separated sizes
+  const sizes = fallbackSizes
+    .split(",")
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+  const effectiveSizes = sizes.length > 0 ? sizes : ["M"];
+  const perStock = Math.floor(fallbackStock / effectiveSizes.length);
+  const remainder = fallbackStock % effectiveSizes.length;
+
+  return effectiveSizes.map((size, idx) => ({
+    skuCode: `${spuCode}-STD-${size}`,
+    color: "Standard",
+    size,
+    price: fallbackPrice,
+    stock: perStock + (idx === 0 ? remainder : 0),
+  }));
+}
+
+async function resolveCategory(rawBody: Record<string, unknown>) {
+  const categoryId = typeof rawBody.categoryId === "string" ? rawBody.categoryId.trim() : "";
+  const categoryName = typeof rawBody.category === "string" ? rawBody.category.trim() : "";
+
+  if (categoryId) {
+    const cat = await prisma.category.findUnique({ where: { id: categoryId } });
+    if (cat) return { categoryId: cat.id, category: cat.name };
+  }
+  if (categoryName) {
+    const cat = await prisma.category.findFirst({
+      where: { name: { equals: categoryName, mode: "insensitive" } },
+    });
+    if (cat) return { categoryId: cat.id, category: cat.name };
+    return { categoryId: null, category: categoryName };
+  }
+  return { categoryId: null, category: "Kaos" };
+}
+
+export const productService = {
+  list(filter: ProductFilterInput) {
+    return productRepository.findPaginated(filter);
+  },
+
+  async getByIdOrSlug(idOrSlug: string) {
+    const product = await productRepository.findByIdOrSlug(idOrSlug);
+    if (!product) {
+      throw new NotFoundError("PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
+    }
+    return product;
+  },
+
+  async create(rawBody: Record<string, unknown>) {
+    const v = new Validator();
+    const name = v.requireString("name", rawBody.name, "Nama produk", 2);
+    const description = v.requireString("description", rawBody.description, "Deskripsi produk", 5);
+    const spuCodeInput = v.requireString("spuCode", rawBody.spuCode, "Kode SPU", 3).toUpperCase();
+    const images = normalizeImages(rawBody);
+    if (images.length === 0) {
+      v.addError("images", "Minimal 1 foto produk wajib diunggah");
+    } else if (images.length > 8) {
+      v.addError("images", "Maksimal 8 foto per produk");
+    }
+
+    if (Array.isArray(rawBody.skus) && rawBody.skus.length > 0) {
+      rawBody.skus.forEach((s, idx) => {
+        const row = (s ?? {}) as Record<string, unknown>;
+        v.requireString(`skus[${idx}].skuCode`, row.skuCode, `Kode SKU #${idx + 1}`, 3);
+        v.requireString(`skus[${idx}].color`, row.color, `Warna SKU #${idx + 1}`, 1);
+        v.requireString(`skus[${idx}].size`, row.size, `Ukuran SKU #${idx + 1}`, 1);
+        v.requireMoney(`skus[${idx}].price`, row.price);
+        v.requireNonNegativeInt(`skus[${idx}].stock`, row.stock);
+      });
+    } else {
+      v.requireMoney("price", rawBody.price);
+      v.requireNonNegativeInt("stock", rawBody.stock ?? 0);
+    }
+    v.throwIfInvalid();
+
+    const basePrice = Number(rawBody.price ?? 0);
+    const baseStock = Number(rawBody.stock ?? 0);
+    const rawSpu = spuCodeInput;
+
+    const existingSpu = await productRepository.findBySpu(rawSpu);
+    if (existingSpu) {
+      throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${rawSpu}" sudah digunakan.`, 422);
+    }
+
+    const sizesStr =
+      typeof rawBody.sizes === "string" && rawBody.sizes.trim()
+        ? rawBody.sizes.trim()
+        : "S,M,L,XL";
+    const skus = normalizeSkus(rawBody, rawSpu, basePrice, baseStock, sizesStr);
+
+    // Check duplicate SKU codes in payload
+    const skuSet = new Set<string>();
+    for (const sku of skus) {
+      if (skuSet.has(sku.skuCode)) {
+        throw new BusinessError(
+          "SKU_ALREADY_EXISTS",
+          `Kode SKU "${sku.skuCode}" duplikat di dalam form.`,
+          422
+        );
+      }
+      skuSet.add(sku.skuCode);
+    }
+
+    const existingSkus = await prisma.productSku.findMany({
+      where: { skuCode: { in: Array.from(skuSet) } },
+      select: { skuCode: true },
+    });
+    if (existingSkus.length > 0) {
+      throw new BusinessError(
+        "SKU_ALREADY_EXISTS",
+        `Kode SKU "${existingSkus[0].skuCode}" sudah digunakan produk lain.`,
+        422
+      );
+    }
+
+    const { categoryId, category } = await resolveCategory(rawBody);
+    const baseSlug = slugify(name) || `product-${Date.now()}`;
+    const existingSlug = await productRepository.findBySlug(baseSlug);
+    const slug = existingSlug ? `${baseSlug}-${Math.floor(100 + Math.random() * 900)}` : baseSlug;
+
+    const totalStock = skus.reduce((sum, s) => sum + s.stock, 0);
+    const minPrice = skus.length > 0 ? Math.min(...skus.map((s) => s.price)) : basePrice;
+    const uniqueSizes = Array.from(new Set(skus.map((s) => s.size))).join(",");
+    const isActive = rawBody.isActive !== undefined ? Boolean(rawBody.isActive) : true;
+
+    return prisma.product.create({
+      data: {
+        spuCode: rawSpu,
+        slug,
+        name,
+        category,
+        categoryId,
+        price: minPrice,
+        stock: totalStock,
+        sizes: uniqueSizes || "M",
+        description,
+        imageUrl: images[0],
+        images,
+        isActive,
+        skus: {
+          create: skus.map((s) => ({
+            skuCode: s.skuCode,
+            color: s.color,
+            size: s.size,
+            price: s.price,
+            stock: s.stock,
+            imageUrl: s.imageUrl || null,
+          })),
+        },
+      },
+      include: { skus: { orderBy: { createdAt: "asc" } }, categoryRef: true },
+    });
+  },
+
+  async update(id: string, rawBody: Record<string, unknown>) {
+    const existing = await productRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError("PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
+    }
+
+    const v = new Validator();
+    const name =
+      rawBody.name !== undefined
+        ? v.requireString("name", rawBody.name, "Nama produk", 2)
+        : existing.name;
+    const description =
+      rawBody.description !== undefined
+        ? v.requireString("description", rawBody.description, "Deskripsi produk", 5)
+        : existing.description;
+
+    if (Array.isArray(rawBody.skus) && rawBody.skus.length > 0) {
+      rawBody.skus.forEach((s, idx) => {
+        const row = (s ?? {}) as Record<string, unknown>;
+        v.requireString(`skus[${idx}].skuCode`, row.skuCode, `Kode SKU #${idx + 1}`, 3);
+        v.requireString(`skus[${idx}].color`, row.color, `Warna SKU #${idx + 1}`, 1);
+        v.requireString(`skus[${idx}].size`, row.size, `Ukuran SKU #${idx + 1}`, 1);
+        v.requireMoney(`skus[${idx}].price`, row.price);
+        v.requireNonNegativeInt(`skus[${idx}].stock`, row.stock);
+      });
+    }
+    v.throwIfInvalid();
+
+    const images =
+      rawBody.images !== undefined || rawBody.imageUrl !== undefined
+        ? normalizeImages(rawBody)
+        : existing.images.length > 0
+        ? existing.images
+        : [existing.imageUrl];
+
+    if (images.length === 0) {
+      throw new BusinessError("VALIDATION_FAILED", "Minimal 1 foto produk wajib ada.", 400);
+    }
+
+    const nextSpu =
+      typeof rawBody.spuCode === "string" && rawBody.spuCode.trim()
+        ? rawBody.spuCode.trim().toUpperCase()
+        : existing.spuCode || `WF-SPU-${id.slice(-4).toUpperCase()}`;
+
+    if (nextSpu !== existing.spuCode) {
+      const conflictSpu = await productRepository.findBySpu(nextSpu);
+      if (conflictSpu && conflictSpu.id !== id) {
+        throw new BusinessError("SPU_ALREADY_EXISTS", `Kode SPU "${nextSpu}" sudah digunakan.`, 422);
+      }
+    }
+
+    const { categoryId, category } =
+      rawBody.categoryId !== undefined || rawBody.category !== undefined
+        ? await resolveCategory(rawBody)
+        : { categoryId: existing.categoryId, category: existing.category };
+
+    const isActive = rawBody.isActive !== undefined ? Boolean(rawBody.isActive) : existing.isActive;
+
+    return prisma.$transaction(async (tx) => {
+      let totalStock = existing.stock;
+      let minPrice = existing.price;
+      let sizesStr = existing.sizes;
+
+      if (Array.isArray(rawBody.skus) && rawBody.skus.length > 0) {
+        const incomingSkus = normalizeSkus(
+          rawBody,
+          nextSpu,
+          Number(rawBody.price ?? existing.price),
+          Number(rawBody.stock ?? existing.stock),
+          String(rawBody.sizes ?? existing.sizes)
+        );
+
+        const keepIds = incomingSkus.map((s) => s.id).filter(Boolean) as string[];
+        // Remove SKUs deleted by admin
+        await tx.productSku.deleteMany({
+          where: {
+            productId: id,
+            ...(keepIds.length > 0 ? { id: { notIn: keepIds } } : {}),
+          },
+        });
+
+        for (const sku of incomingSkus) {
+          if (sku.id) {
+            await tx.productSku.update({
+              where: { id: sku.id },
+              data: {
+                skuCode: sku.skuCode,
+                color: sku.color,
+                size: sku.size,
+                price: sku.price,
+                stock: sku.stock,
+                imageUrl: sku.imageUrl || null,
+              },
+            });
+          } else {
+            await tx.productSku.create({
+              data: {
+                productId: id,
+                skuCode: sku.skuCode,
+                color: sku.color,
+                size: sku.size,
+                price: sku.price,
+                stock: sku.stock,
+                imageUrl: sku.imageUrl || null,
+              },
+            });
+          }
+        }
+
+        totalStock = incomingSkus.reduce((sum, s) => sum + s.stock, 0);
+        minPrice = Math.min(...incomingSkus.map((s) => s.price));
+        sizesStr = Array.from(new Set(incomingSkus.map((s) => s.size))).join(",");
+      }
+
+      return tx.product.update({
+        where: { id },
+        data: {
+          spuCode: nextSpu,
+          name,
+          category,
+          categoryId,
+          price: minPrice,
+          stock: totalStock,
+          sizes: sizesStr,
+          description,
+          imageUrl: images[0],
+          images,
+          isActive,
+        },
+        include: { skus: { orderBy: { createdAt: "asc" } }, categoryRef: true },
+      });
+    });
+  },
+
+  async remove(id: string) {
+    const existing = await productRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError("PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
+    }
+    await productRepository.delete(id);
+    return { id };
+  },
+};
