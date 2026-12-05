@@ -40,11 +40,11 @@ export function AdminSidebar({
         sidebarOpen ? "w-64 lg:flex" : "lg:hidden"
       }`}
     >
-      <div className="border-b border-[#E5E5E5] px-6 py-5">
-        <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
+      <div className="flex h-[76px] shrink-0 flex-col justify-center border-b border-[#E5E5E5] px-6">
+        <p className="truncate text-base font-bold leading-tight tracking-[0.12em] text-[#111111] uppercase">
           {storeName}
         </p>
-        <span className="mt-1 inline-block rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
+        <span className="mt-1 inline-block w-fit rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
           Admin Utama
         </span>
       </div>
