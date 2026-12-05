@@ -1,12 +1,10 @@
 import { redirect } from "next/navigation";
-import { verifyActiveAdminSession } from "@/modules/auth/auth.service";
+import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { FEATURES } from "@/lib/features";
-import { categoryService } from "@/modules/categories/category.service";
 import { settingsService } from "@/modules/settings/settings.service";
 import {
   AdminDashboardClient,
-  type AdminCategory,
   type AdminOrder,
   type AdminProduct,
   type AdminSettings,
@@ -15,25 +13,58 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const { session, reason } = await verifyActiveAdminSession();
+  // Step 1: 0ms local JWT verification
+  const session = await getAdminSession();
   if (!session) {
-    redirect(reason === "replaced" ? "/admin/login?reason=replaced" : "/admin/login");
+    redirect("/admin/login");
   }
 
-  const [products, categories, orders, settings] = await Promise.all([
-    prisma.product.findMany({
-      include: { skus: { orderBy: { createdAt: "asc" } } },
-      orderBy: { createdAt: "desc" },
+  // Step 2: Single parallel DB round-trip (session check + lightweight Beranda KPIs & top 5 lists)
+  const [
+    adminRecord,
+    totalProducts,
+    newOrders,
+    toShip,
+    revenueAgg,
+    recentOrders,
+    lowStockProducts,
+    categoryCount,
+    settings,
+  ] = await Promise.all([
+    prisma.adminUser.findUnique({
+      where: { id: session.sub },
+      select: { activeSessionId: true, role: true },
     }),
-    FEATURES.categories ? categoryService.list() : Promise.resolve([]),
+    prisma.product.count(),
+    prisma.order.count({ where: { status: "PENDING_PAYMENT" } }),
+    prisma.order.count({ where: { status: "PROCESSING" } }),
+    prisma.order.aggregate({
+      where: { status: { not: "CANCELLED" } },
+      _sum: { totalAmount: true },
+    }),
     prisma.order.findMany({
-      include: { items: true },
+      take: 5,
       orderBy: { createdAt: "desc" },
+      include: { items: true },
     }),
+    prisma.product.findMany({
+      where: { stock: { lte: 10 } },
+      take: 5,
+      orderBy: [{ stock: "asc" }, { createdAt: "desc" }],
+      include: { skus: { orderBy: { createdAt: "asc" } } },
+    }),
+    FEATURES.categories ? prisma.category.count() : Promise.resolve(0),
     settingsService.get(),
   ]);
 
-  const serializedProducts: AdminProduct[] = products.map((p) => ({
+  if (!adminRecord || adminRecord.role !== "SUPER_ADMIN") {
+    redirect("/admin/login");
+  }
+  if (!adminRecord.activeSessionId || adminRecord.activeSessionId !== session.sid) {
+    redirect("/admin/login?reason=replaced");
+  }
+
+  const serializedLowStock: AdminProduct[] = lowStockProducts.map((p) => ({
     id: p.id,
     spuCode: p.spuCode || "",
     slug: p.slug,
@@ -58,16 +89,7 @@ export default async function AdminPage() {
     })),
   }));
 
-  const serializedCategories: AdminCategory[] = categories.map((c) => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    description: c.description || "",
-    sortOrder: c.sortOrder,
-    productCount: c._count.products,
-  }));
-
-  const serializedOrders: AdminOrder[] = orders.map((o) => ({
+  const serializedRecentOrders: AdminOrder[] = recentOrders.map((o) => ({
     id: o.id,
     orderCode: o.orderCode,
     customerName: o.customerName,
@@ -89,9 +111,15 @@ export default async function AdminPage() {
     <AdminDashboardClient
       adminName={session.name}
       adminEmail={session.email}
-      initialProducts={serializedProducts}
-      initialCategories={serializedCategories}
-      initialOrders={serializedOrders}
+      initialKpis={{
+        totalProducts,
+        newOrders,
+        toShip,
+        revenue: revenueAgg._sum.totalAmount ?? 0,
+      }}
+      initialRecentOrders={serializedRecentOrders}
+      initialLowStockProducts={serializedLowStock}
+      initialCategoryCount={categoryCount}
       initialSettings={initialSettings}
     />
   );

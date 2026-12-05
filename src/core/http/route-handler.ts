@@ -92,7 +92,10 @@ export function withApiHandler<P = Record<string, string>>(handler: RouteHandler
   };
 }
 
-export function parsePaginationParams(searchParams: URLSearchParams): {
+export function parsePaginationParams(
+  searchParams: URLSearchParams,
+  maxPageSize = 100
+): {
   page: number;
   pageSize: number;
 } {
@@ -102,7 +105,7 @@ export function parsePaginationParams(searchParams: URLSearchParams): {
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
   const pageSize =
     Number.isFinite(rawPageSize) && rawPageSize >= 1
-      ? Math.min(100, Math.floor(rawPageSize))
+      ? Math.min(maxPageSize, Math.floor(rawPageSize))
       : 20;
 
   return { page, pageSize };

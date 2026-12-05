@@ -73,20 +73,21 @@ export async function loginSuperAdmin(rawBody: Record<string, unknown>) {
     );
   }
 
-  // Enforce single active device: new login invalidates any previous device session
+  // Enforce single active device: persist session ID & sign JWT in parallel
   const sid = crypto.randomUUID();
-  await prisma.adminUser.update({
-    where: { id: admin.id },
-    data: { activeSessionId: sid },
-  });
-
-  const token = await signAdminSession({
-    sub: admin.id,
-    email: admin.email,
-    name: admin.name,
-    role: "SUPER_ADMIN",
-    sid,
-  });
+  const [, token] = await Promise.all([
+    prisma.adminUser.update({
+      where: { id: admin.id },
+      data: { activeSessionId: sid },
+    }),
+    signAdminSession({
+      sub: admin.id,
+      email: admin.email,
+      name: admin.name,
+      role: "SUPER_ADMIN",
+      sid,
+    }),
+  ]);
 
   return {
     token,

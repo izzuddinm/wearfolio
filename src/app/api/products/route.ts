@@ -7,12 +7,12 @@ import { productService } from "@/modules/products/product.service";
 
 export const GET = withApiHandler(async (request, { requestId }) => {
   const { searchParams } = new URL(request.url);
-  const { page, pageSize } = parsePaginationParams(searchParams);
   const q = searchParams.get("q")?.trim() || undefined;
   const category = searchParams.get("category")?.trim() || undefined;
   const includeAll = searchParams.get("all") === "true";
 
   const session = includeAll ? await getAdminSession() : null;
+  const { page, pageSize } = parsePaginationParams(searchParams, session ? 500 : 100);
   const { items, totalCount } = await productService.list({
     q,
     category,

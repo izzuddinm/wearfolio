@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
@@ -17,6 +17,7 @@ import { SettingsTab } from "./admin/SettingsTab";
 import type {
   ActiveTab,
   AdminCategory,
+  AdminKpis,
   AdminOrder,
   AdminProduct,
   AdminSettings,
@@ -45,19 +46,50 @@ const MOBILE_TABS: { id: ActiveTab; label: string }[] = [
   { id: "settings", label: "Toko" },
 ];
 
+function normalizeProduct(p: AdminProduct): AdminProduct {
+  return {
+    ...p,
+    spuCode: p.spuCode || "",
+    images: p.images && p.images.length > 0 ? p.images : [p.imageUrl],
+    skus: (p.skus || []).map((s) => ({
+      ...s,
+      imageUrl: s.imageUrl || "",
+    })),
+  };
+}
+
+function TabLoadingSkeleton() {
+  return (
+    <div className="space-y-3 rounded-lg border border-[#E5E5E5] bg-white p-6">
+      <div className="flex items-center justify-between gap-4 border-b border-[#F0F0F0] pb-4">
+        <div className="h-8 w-56 animate-pulse rounded bg-[#EFEFEF]" />
+        <div className="flex gap-2">
+          <div className="h-8 w-24 animate-pulse rounded bg-[#F4F4F4]" />
+          <div className="h-8 w-24 animate-pulse rounded bg-[#F4F4F4]" />
+        </div>
+      </div>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="h-12 w-full animate-pulse rounded bg-[#F7F7F7]" />
+      ))}
+    </div>
+  );
+}
+
 export function AdminDashboardClient({
   adminName,
   adminEmail,
-  initialProducts,
-  initialCategories,
-  initialOrders,
+  initialKpis,
+  initialRecentOrders,
+  initialLowStockProducts,
+  initialCategoryCount,
   initialSettings,
 }: {
   adminName: string;
   adminEmail: string;
-  initialProducts: AdminProduct[];
-  initialCategories: AdminCategory[];
-  initialOrders: AdminOrder[];
+  initialKpis: AdminKpis;
+  initialRecentOrders: AdminOrder[];
+  initialLowStockProducts: AdminProduct[];
+  initialCategoryCount: number;
   initialSettings: AdminSettings;
 }) {
   const router = useRouter();
@@ -65,9 +97,20 @@ export function AdminDashboardClient({
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [products, setProducts] = useState<AdminProduct[]>(initialProducts);
-  const [categories, setCategories] = useState<AdminCategory[]>(initialCategories);
-  const [orders, setOrders] = useState<AdminOrder[]>(initialOrders);
+
+  // Lazy-loaded tab datasets (Beranda renders immediately from lightweight SSR props!)
+  const [products, setProducts] = useState<AdminProduct[]>(initialLowStockProducts);
+  const [productsLoaded, setProductsLoaded] = useState(false);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+
+  const [orders, setOrders] = useState<AdminOrder[]>(initialRecentOrders);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+
   const [settings, setSettings] = useState<AdminSettings>(initialSettings);
 
   const [toast, setToast] = useState("");
@@ -77,10 +120,11 @@ export function AdminDashboardClient({
   const [pendingToggleProduct, setPendingToggleProduct] = useState<AdminProduct | null>(null);
   const [pendingDeleteProduct, setPendingDeleteProduct] = useState<AdminProduct | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
-  const showToast = (msg: string) => {
+
+  const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2800);
-  };
+  }, []);
 
   // Shared cross-tab navigation filters
   const [productSearch, setProductSearch] = useState("");
@@ -89,7 +133,7 @@ export function AdminDashboardClient({
   const [productStockFilter, setProductStockFilter] = useState<"ALL" | "IN_STOCK" | "LOW" | "OUT">(
     "ALL"
   );
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(initialOrders[0]?.id ?? "");
+  const [selectedOrderId, setSelectedOrderId] = useState<string>(initialRecentOrders[0]?.id ?? "");
   const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
 
   // Product modal state
@@ -98,8 +142,8 @@ export function AdminDashboardClient({
   const [modalInitialForm, setModalInitialForm] = useState<ProductFormState>({
     spuCode: "",
     name: "",
-    categoryId: initialCategories[0]?.id || "",
-    category: initialCategories[0]?.name || "",
+    categoryId: "",
+    category: "Umum",
     description: "",
     images: [],
     newImageUrl: "",
@@ -107,14 +151,95 @@ export function AdminDashboardClient({
     skus: [{ skuCode: "", color: "", size: "", price: "", stock: "", imageUrl: "" }],
   });
 
-  const kpis = useMemo(() => {
-    const newOrders = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
-    const toShip = orders.filter((o) => o.status === "PROCESSING").length;
-    const revenue = orders
-      .filter((o) => o.status !== "CANCELLED")
-      .reduce((sum, o) => sum + o.totalAmount, 0);
-    return { totalProducts: products.length, newOrders, toShip, revenue };
-  }, [products, orders]);
+  const ensureProductsLoaded = useCallback(async () => {
+    if (productsLoaded || loadingProducts) return;
+    setLoadingProducts(true);
+    try {
+      const res = await apiRequest<AdminProduct[]>("/api/products?all=true&page=1&pageSize=500");
+      if (Array.isArray(res.data)) {
+        setProducts(res.data.map(normalizeProduct));
+        setProductsLoaded(true);
+      }
+    } catch (err) {
+      showToast(formatApiError(err, "Gagal memuat daftar produk."));
+    } finally {
+      setLoadingProducts(false);
+    }
+  }, [productsLoaded, loadingProducts, showToast]);
+
+  const ensureOrdersLoaded = useCallback(async () => {
+    if (ordersLoaded || loadingOrders) return;
+    setLoadingOrders(true);
+    try {
+      const res = await apiRequest<AdminOrder[]>("/api/orders?page=1&pageSize=500");
+      if (Array.isArray(res.data)) {
+        setOrders(res.data);
+        setOrdersLoaded(true);
+        setSelectedOrderId((curr) => curr || res.data![0]?.id || "");
+      }
+    } catch (err) {
+      showToast(formatApiError(err, "Gagal memuat daftar pesanan."));
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, [ordersLoaded, loadingOrders, showToast]);
+
+  const ensureCategoriesLoaded = useCallback(async () => {
+    if (!FEATURES.categories || categoriesLoaded || loadingCategories) return;
+    setLoadingCategories(true);
+    try {
+      const res = await apiRequest<
+        (AdminCategory & { _count?: { products?: number } })[]
+      >("/api/categories");
+      if (Array.isArray(res.data)) {
+        setCategories(
+          res.data.map((c) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            description: c.description || "",
+            sortOrder: c.sortOrder,
+            productCount: c._count?.products ?? c.productCount ?? 0,
+          }))
+        );
+        setCategoriesLoaded(true);
+      }
+    } catch (err) {
+      showToast(formatApiError(err, "Gagal memuat daftar kategori."));
+    } finally {
+      setLoadingCategories(false);
+    }
+  }, [categoriesLoaded, loadingCategories, showToast]);
+
+  // Trigger lazy fetch when switching tabs
+  useEffect(() => {
+    if (activeTab === "products") {
+      ensureProductsLoaded();
+      if (FEATURES.categories) ensureCategoriesLoaded();
+    } else if (activeTab === "orders") {
+      ensureOrdersLoaded();
+    } else if (activeTab === "categories" && FEATURES.categories) {
+      ensureCategoriesLoaded();
+    }
+  }, [activeTab, ensureProductsLoaded, ensureOrdersLoaded, ensureCategoriesLoaded]);
+
+  const kpis = useMemo<AdminKpis>(() => {
+    const totalProducts = productsLoaded ? products.length : initialKpis.totalProducts;
+    if (ordersLoaded) {
+      const newOrders = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
+      const toShip = orders.filter((o) => o.status === "PROCESSING").length;
+      const revenue = orders
+        .filter((o) => o.status !== "CANCELLED")
+        .reduce((sum, o) => sum + o.totalAmount, 0);
+      return { totalProducts, newOrders, toShip, revenue };
+    }
+    return {
+      totalProducts,
+      newOrders: initialKpis.newOrders,
+      toShip: initialKpis.toShip,
+      revenue: initialKpis.revenue,
+    };
+  }, [productsLoaded, products.length, ordersLoaded, orders, initialKpis]);
 
   const handleLogout = () => {
     setLogoutModalOpen(true);
@@ -147,12 +272,7 @@ export function AdminDashboardClient({
         body: JSON.stringify({ isActive: nextActive }),
       });
       if (res.data) {
-        const normalized: AdminProduct = {
-          ...res.data,
-          spuCode: res.data.spuCode || "",
-          images: res.data.images?.length ? res.data.images : [res.data.imageUrl],
-          skus: res.data.skus || [],
-        };
+        const normalized = normalizeProduct(res.data);
         setProducts((prev) => prev.map((p) => (p.id === product.id ? normalized : p)));
         showToast(
           nextActive
@@ -169,6 +289,7 @@ export function AdminDashboardClient({
   };
 
   const openCreateProduct = () => {
+    if (FEATURES.categories) ensureCategoriesLoaded();
     const defaultCat = categories[0];
     setEditingProductId(null);
     setModalInitialForm({
@@ -186,6 +307,7 @@ export function AdminDashboardClient({
   };
 
   const openEditProduct = (product: AdminProduct) => {
+    if (FEATURES.categories) ensureCategoriesLoaded();
     setEditingProductId(product.id);
     setModalInitialForm({
       spuCode: product.spuCode || "",
@@ -245,16 +367,16 @@ export function AdminDashboardClient({
   const handleJumpToProduct = (productId: string | null) => {
     if (!productId) return;
     const found = products.find((p) => p.id === productId);
-    if (!found) {
-      showToast("Produk ini sudah dihapus dari katalog.");
-      return;
-    }
     setProductCatFilter("ALL");
     setProductStatusFilter("ALL");
     setProductStockFilter("ALL");
-    setProductSearch(found.name);
+    if (found) {
+      setProductSearch(found.name);
+      showToast(`Menampilkan produk: ${found.name}`);
+    } else {
+      setProductSearch("");
+    }
     setActiveTab("products");
-    showToast(`Menampilkan produk: ${found.name}`);
   };
 
   return (
@@ -264,7 +386,7 @@ export function AdminDashboardClient({
         adminName={adminName}
         activeTab={activeTab}
         sidebarOpen={sidebarOpen}
-        categoryCount={categories.length}
+        categoryCount={categoriesLoaded ? categories.length : initialCategoryCount}
         newOrdersCount={kpis.newOrders}
         onSelectTab={setActiveTab}
         onLogout={handleLogout}
@@ -357,48 +479,58 @@ export function AdminDashboardClient({
             />
           )}
 
-          {activeTab === "products" && (
-            <ProductsTab
-              products={products}
-              categories={categories}
-              search={productSearch}
-              catFilter={productCatFilter}
-              statusFilter={productStatusFilter}
-              stockFilter={productStockFilter}
-              togglingProductId={togglingProductId}
-              onSearchChange={setProductSearch}
-              onCatFilterChange={setProductCatFilter}
-              onStatusFilterChange={setProductStatusFilter}
-              onStockFilterChange={setProductStockFilter}
-              onToggleActive={handleToggleProductActive}
-              onEdit={openEditProduct}
-              onDelete={handleDeleteProduct}
-            />
-          )}
+          {activeTab === "products" &&
+            (loadingProducts && !productsLoaded ? (
+              <TabLoadingSkeleton />
+            ) : (
+              <ProductsTab
+                products={products}
+                categories={categories}
+                search={productSearch}
+                catFilter={productCatFilter}
+                statusFilter={productStatusFilter}
+                stockFilter={productStockFilter}
+                togglingProductId={togglingProductId}
+                onSearchChange={setProductSearch}
+                onCatFilterChange={setProductCatFilter}
+                onStatusFilterChange={setProductStatusFilter}
+                onStockFilterChange={setProductStockFilter}
+                onToggleActive={handleToggleProductActive}
+                onEdit={openEditProduct}
+                onDelete={handleDeleteProduct}
+              />
+            ))}
 
-          {FEATURES.categories && activeTab === "categories" && (
-            <CategoriesTab
-              categories={categories}
-              onCategoriesChange={setCategories}
-              onToast={showToast}
-            />
-          )}
+          {FEATURES.categories &&
+            activeTab === "categories" &&
+            (loadingCategories && !categoriesLoaded ? (
+              <TabLoadingSkeleton />
+            ) : (
+              <CategoriesTab
+                categories={categories}
+                onCategoriesChange={setCategories}
+                onToast={showToast}
+              />
+            ))}
 
-          {activeTab === "orders" && (
-            <OrdersTab
-              key={selectedOrderId}
-              orders={orders}
-              products={products}
-              selectedOrderId={selectedOrderId}
-              statusFilter={orderStatusFilter}
-              onStatusFilterChange={setOrderStatusFilter}
-              onSelectOrder={(order) => setSelectedOrderId(order.id)}
-              onOrdersChange={setOrders}
-              onProductsChange={setProducts}
-              onJumpToProduct={handleJumpToProduct}
-              onToast={showToast}
-            />
-          )}
+          {activeTab === "orders" &&
+            (loadingOrders && !ordersLoaded ? (
+              <TabLoadingSkeleton />
+            ) : (
+              <OrdersTab
+                key={selectedOrderId}
+                orders={orders}
+                products={products}
+                selectedOrderId={selectedOrderId}
+                statusFilter={orderStatusFilter}
+                onStatusFilterChange={setOrderStatusFilter}
+                onSelectOrder={(order) => setSelectedOrderId(order.id)}
+                onOrdersChange={setOrders}
+                onProductsChange={setProducts}
+                onJumpToProduct={handleJumpToProduct}
+                onToast={showToast}
+              />
+            ))}
 
           {activeTab === "settings" && (
             <SettingsTab

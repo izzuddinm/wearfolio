@@ -6,7 +6,7 @@ import { orderService } from "@/modules/orders/order.service";
 export const GET = withApiHandler(async (request, { requestId }) => {
   await requireSuperAdmin();
   const { searchParams } = new URL(request.url);
-  const { page, pageSize } = parsePaginationParams(searchParams);
+  const { page, pageSize } = parsePaginationParams(searchParams, 500);
 
   const { items, totalCount } = await orderService.list(page, pageSize);
   return paginated(
