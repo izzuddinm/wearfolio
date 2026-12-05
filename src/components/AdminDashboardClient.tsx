@@ -8,6 +8,7 @@ import {
   Check,
   ExternalLink,
   FolderTree,
+  LayoutDashboard,
   LogOut,
   Package,
   PanelLeftClose,
@@ -109,7 +110,7 @@ export interface AdminSettings {
   instagramHandle: string;
 }
 
-type ActiveTab = "products" | "categories" | "orders" | "settings";
+type ActiveTab = "dashboard" | "products" | "categories" | "orders" | "settings";
 
 interface ProductFormSku {
   id?: string;
@@ -159,7 +160,7 @@ export function AdminDashboardClient({
   initialSettings: AdminSettings;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<ActiveTab>("products");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [products, setProducts] = useState<AdminProduct[]>(initialProducts);
   const [categories, setCategories] = useState<AdminCategory[]>(initialCategories);
   const [orders, setOrders] = useState<AdminOrder[]>(initialOrders);
@@ -816,6 +817,17 @@ export function AdminDashboardClient({
 
         <nav className="flex-1 space-y-1 p-4">
           <button
+            onClick={() => setActiveTab("dashboard")}
+            className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold transition ${
+              activeTab === "dashboard"
+                ? "bg-[#111111] text-white"
+                : "text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]"
+            }`}
+          >
+            <LayoutDashboard className="h-4 w-4" /> Dashboard
+          </button>
+
+          <button
             onClick={() => setActiveTab("products")}
             className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold transition ${
               activeTab === "products"
@@ -906,6 +918,7 @@ export function AdminDashboardClient({
             </button>
             <div>
               <h1 className="text-lg font-bold text-[#111111]">
+                {activeTab === "dashboard" && "Dashboard Ringkasan"}
                 {activeTab === "products" && "Manajemen Produk (SPU & SKU)"}
                 {activeTab === "categories" && "Manajemen Kategori"}
                 {activeTab === "orders" && "Pesanan & Update Resi"}
@@ -938,6 +951,7 @@ export function AdminDashboardClient({
         <div className="flex gap-1 border-b border-[#E5E5E5] bg-white px-4 py-2 lg:hidden">
           {(
             [
+              { id: "dashboard", label: "Dashboard" },
               { id: "products", label: "Produk" },
               { id: "categories", label: "Kategori" },
               { id: "orders", label: "Pesanan" },
@@ -967,27 +981,167 @@ export function AdminDashboardClient({
             </div>
           )}
 
-          {/* KPI Cards */}
-          <div className="mb-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
-              <p className="text-xs font-semibold text-[#666666]">Total Produk (SPU)</p>
-              <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.totalProducts}</p>
+          {/* TAB 0: DASHBOARD RINGKASAN */}
+          {activeTab === "dashboard" && (
+            <div className="space-y-6">
+              {/* KPI Cards */}
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("products")}
+                  className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+                >
+                  <p className="text-xs font-semibold text-[#666666]">Total Produk (SPU)</p>
+                  <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.totalProducts}</p>
+                  <p className="mt-1 text-[11px] text-[#888888]">Lihat semua produk →</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderStatusFilter("PENDING_PAYMENT");
+                    setAdminOrderPage(1);
+                    setActiveTab("orders");
+                  }}
+                  className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+                >
+                  <p className="text-xs font-semibold text-[#666666]">Menunggu Bayar</p>
+                  <p className="mt-2 text-2xl font-bold text-amber-600">{kpis.newOrders}</p>
+                  <p className="mt-1 text-[11px] text-[#888888]">Perlu verifikasi →</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderStatusFilter("PROCESSING");
+                    setAdminOrderPage(1);
+                    setActiveTab("orders");
+                  }}
+                  className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+                >
+                  <p className="text-xs font-semibold text-[#666666]">Perlu Dikirim</p>
+                  <p className="mt-2 text-2xl font-bold text-sky-600">{kpis.toShip}</p>
+                  <p className="mt-1 text-[11px] text-[#888888]">Input resi pengiriman →</p>
+                </button>
+                <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
+                  <p className="text-xs font-semibold text-[#666666]">Total Omzet</p>
+                  <p className="mt-2 text-xl font-bold text-[#111111] sm:text-2xl">
+                    {formatRupiah(kpis.revenue)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#888888]">Di luar pesanan dibatalkan</p>
+                </div>
+              </div>
+
+              {/* Quick Overview Grid */}
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Recent Orders */}
+                <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
+                  <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
+                    <h2 className="text-sm font-bold text-[#111111]">Pesanan Terbaru</h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrderStatusFilter("ALL");
+                        setActiveTab("orders");
+                      }}
+                      className="text-xs font-semibold text-[#666666] hover:text-[#111111]"
+                    >
+                      Lihat Semua →
+                    </button>
+                  </div>
+                  <div className="divide-y divide-[#F0F0F0]">
+                    {orders.slice(0, 5).map((order) => {
+                      const meta =
+                        ORDER_STATUS_META[order.status as OrderStatus] ??
+                        ORDER_STATUS_META.PENDING_PAYMENT;
+                      return (
+                        <button
+                          key={order.id}
+                          type="button"
+                          onClick={() => {
+                            selectOrderForEdit(order);
+                            setActiveTab("orders");
+                          }}
+                          className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[#FAFAFA]"
+                        >
+                          <div>
+                            <p className="text-xs font-bold text-[#111111]">{order.orderCode}</p>
+                            <p className="text-[11px] text-[#666666]">{order.customerName}</p>
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-xs font-semibold text-[#111111]">
+                              {formatRupiah(order.totalAmount)}
+                            </span>
+                            <span
+                              className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {orders.length === 0 && (
+                      <p className="px-5 py-8 text-center text-xs text-[#666666]">
+                        Belum ada pesanan masuk.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Low / Out of Stock Products */}
+                <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
+                  <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
+                    <h2 className="text-sm font-bold text-[#111111]">Stok Menipis / Habis</h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProductStockFilter("LOW");
+                        setActiveTab("products");
+                      }}
+                      className="text-xs font-semibold text-[#666666] hover:text-[#111111]"
+                    >
+                      Kelola Stok →
+                    </button>
+                  </div>
+                  <div className="divide-y divide-[#F0F0F0]">
+                    {products
+                      .filter((p) => p.stock <= 10)
+                      .slice(0, 5)
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => openEditProduct(p)}
+                          className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[#FAFAFA]"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-[#111111]">
+                              {p.name}
+                            </p>
+                            <p className="text-[11px] text-[#666666]">
+                              {p.spuCode || p.category} • {p.skus.length} SKU
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                              p.stock === 0
+                                ? "bg-red-50 text-red-700"
+                                : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
+                            {p.stock === 0 ? "Habis" : `Sisa ${p.stock}`}
+                          </span>
+                        </button>
+                      ))}
+                    {products.filter((p) => p.stock <= 10).length === 0 && (
+                      <p className="px-5 py-8 text-center text-xs text-[#666666]">
+                        Semua stok produk dalam kondisi aman (&gt; 10 pcs).
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
-              <p className="text-xs font-semibold text-[#666666]">Menunggu Bayar</p>
-              <p className="mt-2 text-2xl font-bold text-amber-600">{kpis.newOrders}</p>
-            </div>
-            <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
-              <p className="text-xs font-semibold text-[#666666]">Perlu Dikirim</p>
-              <p className="mt-2 text-2xl font-bold text-sky-600">{kpis.toShip}</p>
-            </div>
-            <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
-              <p className="text-xs font-semibold text-[#666666]">Total Omzet</p>
-              <p className="mt-2 text-xl font-bold text-[#111111] sm:text-2xl">
-                {formatRupiah(kpis.revenue)}
-              </p>
-            </div>
-          </div>
+          )}
 
           {/* TAB 1: PRODUCTS */}
           {activeTab === "products" && (
