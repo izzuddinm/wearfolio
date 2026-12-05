@@ -1,0 +1,143 @@
+"use client";
+
+import { formatRupiah } from "@/lib/format";
+import { OrderStatusBadge, StockBadge } from "@/components/ui/StatusBadge";
+import type { AdminKpis, AdminOrder, AdminProduct } from "./types";
+
+interface DashboardOverviewTabProps {
+  kpis: AdminKpis;
+  orders: AdminOrder[];
+  products: AdminProduct[];
+  onGoToProducts: (stockFilter?: "ALL" | "LOW") => void;
+  onGoToOrders: (statusFilter?: string, order?: AdminOrder) => void;
+  onEditProduct: (product: AdminProduct) => void;
+}
+
+export function DashboardOverviewTab({
+  kpis,
+  orders,
+  products,
+  onGoToProducts,
+  onGoToOrders,
+  onEditProduct,
+}: DashboardOverviewTabProps) {
+  const lowStockProducts = products.filter((p) => p.stock <= 10).slice(0, 5);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => onGoToProducts("ALL")}
+          className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+        >
+          <p className="text-xs font-semibold text-[#666666]">Total Produk (SPU)</p>
+          <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.totalProducts}</p>
+          <p className="mt-1 text-[11px] text-[#888888]">Lihat semua produk →</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => onGoToOrders("PENDING_PAYMENT")}
+          className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+        >
+          <p className="text-xs font-semibold text-[#666666]">Menunggu Bayar</p>
+          <p className="mt-2 text-2xl font-bold text-amber-600">{kpis.newOrders}</p>
+          <p className="mt-1 text-[11px] text-[#888888]">Perlu verifikasi →</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => onGoToOrders("PROCESSING")}
+          className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+        >
+          <p className="text-xs font-semibold text-[#666666]">Perlu Dikirim</p>
+          <p className="mt-2 text-2xl font-bold text-sky-600">{kpis.toShip}</p>
+          <p className="mt-1 text-[11px] text-[#888888]">Input resi pengiriman →</p>
+        </button>
+        <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
+          <p className="text-xs font-semibold text-[#666666]">Total Omzet</p>
+          <p className="mt-2 text-xl font-bold text-[#111111] sm:text-2xl">
+            {formatRupiah(kpis.revenue)}
+          </p>
+          <p className="mt-1 text-[11px] text-[#888888]">Di luar pesanan dibatalkan</p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
+            <h2 className="text-sm font-bold text-[#111111]">Pesanan Terbaru</h2>
+            <button
+              type="button"
+              onClick={() => onGoToOrders("ALL")}
+              className="text-xs font-semibold text-[#666666] hover:text-[#111111]"
+            >
+              Lihat Semua →
+            </button>
+          </div>
+          <div className="divide-y divide-[#F0F0F0]">
+            {orders.slice(0, 5).map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => onGoToOrders("ALL", order)}
+                className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[#FAFAFA]"
+              >
+                <div>
+                  <p className="text-xs font-bold text-[#111111]">{order.orderCode}</p>
+                  <p className="text-[11px] text-[#666666]">{order.customerName}</p>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-semibold text-[#111111]">
+                    {formatRupiah(order.totalAmount)}
+                  </span>
+                  <OrderStatusBadge status={order.status} />
+                </div>
+              </button>
+            ))}
+            {orders.length === 0 && (
+              <p className="px-5 py-8 text-center text-xs text-[#666666]">
+                Belum ada pesanan masuk.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
+            <h2 className="text-sm font-bold text-[#111111]">Stok Menipis / Habis</h2>
+            <button
+              type="button"
+              onClick={() => onGoToProducts("LOW")}
+              className="text-xs font-semibold text-[#666666] hover:text-[#111111]"
+            >
+              Kelola Stok →
+            </button>
+          </div>
+          <div className="divide-y divide-[#F0F0F0]">
+            {lowStockProducts.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onEditProduct(p)}
+                className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[#FAFAFA]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#111111]">{p.name}</p>
+                  <p className="text-[11px] text-[#666666]">
+                    {p.spuCode || p.category} • {p.skus.length} SKU
+                  </p>
+                </div>
+                <StockBadge stock={p.stock} />
+              </button>
+            ))}
+            {lowStockProducts.length === 0 && (
+              <p className="px-5 py-8 text-center text-xs text-[#666666]">
+                Semua stok produk dalam kondisi aman (&gt; 10 pcs).
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

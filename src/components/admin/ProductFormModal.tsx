@@ -1,0 +1,611 @@
+"use client";
+
+import { useState } from "react";
+import { Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { apiRequest, formatApiError } from "@/lib/api-client";
+import { digitsOnly } from "@/lib/image-compress";
+import { uploadCompressedImage } from "@/lib/upload-client";
+import {
+  MAX_PRODUCT_IMAGES,
+  type AdminCategory,
+  type AdminProduct,
+  type ProductFormState,
+} from "./types";
+
+interface ProductFormModalProps {
+  editingProductId: string | null;
+  initialForm: ProductFormState;
+  categories: AdminCategory[];
+  onClose: () => void;
+  onSaved: (product: AdminProduct, isEdit: boolean) => void;
+}
+
+export function ProductFormModal({
+  editingProductId,
+  initialForm,
+  categories,
+  onClose,
+  onSaved,
+}: ProductFormModalProps) {
+  const [form, setForm] = useState<ProductFormState>(initialForm);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleUploadMultiple = async (files: FileList) => {
+    const fileArr = Array.from(files);
+    if (form.images.length + fileArr.length > MAX_PRODUCT_IMAGES) {
+      setError(`Maksimal ${MAX_PRODUCT_IMAGES} foto per produk.`);
+      return;
+    }
+    setError("");
+    setUploading(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of fileArr) {
+        uploadedUrls.push(await uploadCompressedImage(file));
+      }
+      if (uploadedUrls.length > 0) {
+        setForm((prev) => ({ ...prev, images: [...prev.images, ...uploadedUrls] }));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : formatApiError(err, "Gagal mengunggah foto."));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleUploadSkuImage = async (idx: number, file: File) => {
+    setError("");
+    setUploading(true);
+    try {
+      const url = await uploadCompressedImage(file);
+      setForm((prev) => ({
+        ...prev,
+        skus: prev.skus.map((r, i) => (i === idx ? { ...r, imageUrl: url } : r)),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : formatApiError(err, "Gagal mengunggah gambar SKU."));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    const spuTrim = form.spuCode.trim().toUpperCase();
+    const nameTrim = form.name.trim();
+    const descTrim = form.description.trim();
+
+    if (spuTrim.length < 3) {
+      setError("Kode SPU minimal 3 karakter.");
+      return;
+    }
+    if (nameTrim.length < 2) {
+      setError("Nama produk minimal 2 karakter.");
+      return;
+    }
+    if (descTrim.length < 5) {
+      setError("Deskripsi produk minimal 5 karakter.");
+      return;
+    }
+    if (form.images.length === 0) {
+      setError("Unggah minimal 1 foto produk.");
+      return;
+    }
+    if (form.images.length > MAX_PRODUCT_IMAGES) {
+      setError(`Maksimal ${MAX_PRODUCT_IMAGES} foto per produk.`);
+      return;
+    }
+    if (form.skus.length === 0) {
+      setError("Tambahkan minimal 1 varian SKU.");
+      return;
+    }
+
+    const seenSkuCodes = new Set<string>();
+    for (let i = 0; i < form.skus.length; i++) {
+      const s = form.skus[i];
+      const skuCodeTrim = s.skuCode.trim().toUpperCase();
+      const priceVal = Number(s.price);
+      const stockVal = Number(s.stock);
+      if (!skuCodeTrim || skuCodeTrim.length < 3) {
+        setError(`Kode SKU #${i + 1} minimal 3 karakter.`);
+        return;
+      }
+      if (seenSkuCodes.has(skuCodeTrim)) {
+        setError(`Kode SKU "${skuCodeTrim}" duplikat di dalam form.`);
+        return;
+      }
+      seenSkuCodes.add(skuCodeTrim);
+      if (!s.color.trim() || !s.size.trim()) {
+        setError(`Warna dan ukuran pada SKU #${i + 1} wajib diisi.`);
+        return;
+      }
+      if (!Number.isFinite(priceVal) || priceVal < 1000 || priceVal > 100000000) {
+        setError(`Harga SKU #${i + 1} harus antara Rp 1.000 – Rp 100.000.000.`);
+        return;
+      }
+      if (!Number.isInteger(stockVal) || stockVal < 0 || stockVal > 100000) {
+        setError(`Stok SKU #${i + 1} harus bilangan bulat 0 – 100.000.`);
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      const selectedCat = categories.find((c) => c.id === form.categoryId);
+      const payload = {
+        spuCode: spuTrim,
+        name: nameTrim,
+        categoryId: selectedCat?.id || null,
+        category: selectedCat?.name || form.category,
+        description: descTrim,
+        images: form.images,
+        imageUrl: form.images[0],
+        isActive: form.isActive,
+        skus: form.skus.map((s) => ({
+          id: s.id,
+          skuCode: s.skuCode.trim().toUpperCase(),
+          color: s.color.trim(),
+          size: s.size.trim().toUpperCase(),
+          price: Math.round(Number(s.price)),
+          stock: Math.round(Number(s.stock)),
+          imageUrl: s.imageUrl?.trim() || null,
+        })),
+      };
+
+      const url = editingProductId ? `/api/products/${editingProductId}` : "/api/products";
+      const method = editingProductId ? "PATCH" : "POST";
+
+      const res = await apiRequest<AdminProduct>(url, {
+        method,
+        body: JSON.stringify(payload),
+      });
+
+      if (res.data) {
+        const normalized: AdminProduct = {
+          ...res.data,
+          spuCode: res.data.spuCode || "",
+          images: res.data.images?.length ? res.data.images : [res.data.imageUrl],
+          skus: res.data.skus || [],
+        };
+        onSaved(normalized, Boolean(editingProductId));
+      }
+    } catch (err) {
+      setError(formatApiError(err, "Gagal menyimpan produk."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+          <h2 className="text-base font-bold text-[#111111]">
+            {editingProductId ? "Edit Produk (SPU & SKU)" : "Tambah Produk Baru (SPU & SKU)"}
+          </h2>
+          <button onClick={onClose} className="rounded-md p-1.5 text-[#666666] hover:bg-[#F7F7F7]">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#333333]">Kode SPU *</label>
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={form.spuCode}
+                onChange={(e) => setForm({ ...form, spuCode: e.target.value.toUpperCase() })}
+                placeholder="WF-TEE-001"
+                className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm uppercase focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#333333]">
+                Nama Produk *
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Oversized Heavyweight Tee"
+                className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#333333]">Kategori *</label>
+              <select
+                value={form.categoryId}
+                onChange={(e) => {
+                  const cat = categories.find((c) => c.id === e.target.value);
+                  setForm({
+                    ...form,
+                    categoryId: e.target.value,
+                    category: cat?.name || form.category,
+                  });
+                }}
+                className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-end pb-1.5">
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#333333]">
+                <input
+                  type="checkbox"
+                  checked={form.isActive}
+                  onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                  className="h-4 w-4 accent-[#111111]"
+                />
+                Tampilkan di Website Public (Aktif)
+              </label>
+            </div>
+          </div>
+
+          {/* Multiple Photo Upload Gallery */}
+          <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-[#111111]">
+                  Galeri Foto Produk ({form.images.length}/{MAX_PRODUCT_IMAGES} foto)
+                </p>
+                <p className="text-[11px] text-[#666666]">
+                  Maks. 5 MB / foto (JPG, PNG, WEBP, AVIF, SVG) — otomatis dikompres ke WebP.
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]">
+                <Upload className="h-3.5 w-3.5" />
+                {uploading ? "Mengunggah..." : "Upload Banyak Foto"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                      handleUploadMultiple(e.target.files);
+                      e.target.value = "";
+                    }
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="mt-3 flex gap-2">
+              <input
+                type="text"
+                value={form.newImageUrl}
+                onChange={(e) => setForm({ ...form, newImageUrl: e.target.value })}
+                placeholder="Atau tempel URL gambar lalu klik Tambah..."
+                className="flex-1 rounded-md border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const url = form.newImageUrl.trim();
+                  if (!url) return;
+                  setForm((prev) => ({
+                    ...prev,
+                    images: [...prev.images, url],
+                    newImageUrl: "",
+                  }));
+                }}
+                className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+              >
+                + URL
+              </button>
+            </div>
+
+            {form.images.length > 0 && (
+              <div className="mt-3 grid grid-cols-4 gap-2.5 sm:grid-cols-5">
+                {form.images.map((url, idx) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    className="group relative aspect-square overflow-hidden rounded-md border border-[#E5E5E5] bg-white"
+                  >
+                    <img src={url} alt={`Foto ${idx + 1}`} className="h-full w-full object-cover" />
+                    {idx === 0 && (
+                      <span className="absolute left-1 top-1 rounded bg-[#111111] px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                        Utama
+                      </span>
+                    )}
+                    <div className="absolute right-1 top-1 flex gap-1">
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          title="Jadikan foto utama"
+                          onClick={() =>
+                            setForm((prev) => {
+                              const next = [...prev.images];
+                              const [picked] = next.splice(idx, 1);
+                              next.unshift(picked);
+                              return { ...prev, images: next };
+                            })
+                          }
+                          className="rounded bg-white/90 p-1 text-[#111111] shadow-xs hover:bg-white"
+                        >
+                          <Star className="h-3 w-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        title="Hapus foto"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            images: prev.images.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="rounded bg-white/90 p-1 text-red-600 shadow-xs hover:bg-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* SKU Variants Builder */}
+          <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-[#111111]">
+                  Varian SKU ({form.skus.length} varian • Total Stok:{" "}
+                  {form.skus.reduce((s, r) => s + (Number(r.stock) || 0), 0)} pcs)
+                </p>
+                <p className="text-[11px] text-[#666666]">
+                  Atur kode SKU, warna, ukuran, harga, dan stok untuk tiap varian.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    skus: [
+                      ...prev.skus,
+                      { skuCode: "", color: "", size: "", price: "", stock: "", imageUrl: "" },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> Tambah SKU
+              </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-12 gap-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666]">
+              <span className="col-span-4">Kode SKU *</span>
+              <span className="col-span-2">Warna *</span>
+              <span className="col-span-1 text-center">Size *</span>
+              <span className="col-span-2">Harga (Rp) *</span>
+              <span className="col-span-2">Stok *</span>
+              <span className="col-span-1" />
+            </div>
+
+            <div className="mt-1.5 space-y-2">
+              {form.skus.map((sku, idx) => (
+                <div
+                  key={sku.id || idx}
+                  className="space-y-2 rounded-md border border-[#E5E5E5] bg-white p-2.5"
+                >
+                  <div className="grid grid-cols-12 items-center gap-2">
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      value={sku.skuCode}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.map((r, i) =>
+                            i === idx
+                              ? {
+                                  ...r,
+                                  skuCode: e.target.value
+                                    .replace(/[^a-zA-Z0-9-_]/g, "")
+                                    .toUpperCase(),
+                                }
+                              : r
+                          ),
+                        }))
+                      }
+                      placeholder="WF-TEE-BLK-M"
+                      className="col-span-4 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={sku.color}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.map((r, i) =>
+                            i === idx ? { ...r, color: e.target.value } : r
+                          ),
+                        }))
+                      }
+                      placeholder="Hitam"
+                      className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={sku.size}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.map((r, i) =>
+                            i === idx ? { ...r, size: e.target.value.toUpperCase() } : r
+                          ),
+                        }))
+                      }
+                      placeholder="M"
+                      className="col-span-1 rounded border border-[#E5E5E5] px-2 py-1.5 text-center text-xs uppercase focus:border-[#111111] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={sku.price}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.map((r, i) =>
+                            i === idx ? { ...r, price: digitsOnly(e.target.value, 9) } : r
+                          ),
+                        }))
+                      }
+                      placeholder="150000"
+                      className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={sku.stock}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.map((r, i) =>
+                            i === idx ? { ...r, stock: digitsOnly(e.target.value, 6) } : r
+                          ),
+                        }))
+                      }
+                      placeholder="10"
+                      className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={form.skus.length <= 1}
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="col-span-1 flex justify-center text-[#888888] hover:text-red-600 disabled:opacity-30"
+                      title="Hapus varian"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 border-t border-[#F0F0F0] pt-2">
+                    {sku.imageUrl ? (
+                      <img
+                        src={sku.imageUrl}
+                        alt={sku.skuCode}
+                        className="h-8 w-8 shrink-0 rounded border border-[#E5E5E5] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[9px] text-[#888888]">
+                        Foto
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      value={sku.imageUrl || ""}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          skus: prev.skus.map((r, i) =>
+                            i === idx ? { ...r, imageUrl: e.target.value } : r
+                          ),
+                        }))
+                      }
+                      placeholder="URL foto khusus SKU ini (opsional)"
+                      className="flex-1 rounded border border-[#E5E5E5] px-2 py-1 text-[11px] focus:border-[#111111] focus:outline-none"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]">
+                      <Upload className="h-3 w-3" />
+                      Upload
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleUploadSkuImage(idx, file);
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block text-xs font-semibold text-[#333333]">
+                Deskripsi Produk *
+              </label>
+              <span
+                className={`text-[11px] ${
+                  form.description.trim().length > 0 && form.description.trim().length < 5
+                    ? "font-semibold text-red-600"
+                    : "text-[#888888]"
+                }`}
+              >
+                Minimal 5 karakter ({form.description.trim().length}/5)
+              </span>
+            </div>
+            <textarea
+              required
+              minLength={5}
+              rows={3}
+              value={form.description}
+              onChange={(e) => {
+                setForm({ ...form, description: e.target.value });
+                if (error) setError("");
+              }}
+              placeholder="Jelaskan bahan, potongan, dan keunggulan produk (min. 5 karakter)..."
+              className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          {error && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-[#E5E5E5] px-4 py-2 text-xs font-semibold text-[#555555] hover:bg-[#F7F7F7]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-md bg-[#111111] px-5 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+            >
+              {saving ? "Menyimpan..." : "Simpan Produk"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,251 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Pencil, Search, Trash2 } from "lucide-react";
+import { formatRupiah } from "@/lib/format";
+import { PaginationBar } from "@/components/ui/PaginationBar";
+import type { AdminCategory, AdminProduct } from "./types";
+
+const PAGE_SIZE = 10;
+
+interface ProductsTabProps {
+  products: AdminProduct[];
+  categories: AdminCategory[];
+  search: string;
+  catFilter: string;
+  statusFilter: "ALL" | "ACTIVE" | "DRAFT";
+  stockFilter: "ALL" | "IN_STOCK" | "LOW" | "OUT";
+  onSearchChange: (val: string) => void;
+  onCatFilterChange: (val: string) => void;
+  onStatusFilterChange: (val: "ALL" | "ACTIVE" | "DRAFT") => void;
+  onStockFilterChange: (val: "ALL" | "IN_STOCK" | "LOW" | "OUT") => void;
+  onEdit: (product: AdminProduct) => void;
+  onDelete: (product: AdminProduct) => void;
+}
+
+export function ProductsTab({
+  products,
+  categories,
+  search,
+  catFilter,
+  statusFilter,
+  stockFilter,
+  onSearchChange,
+  onCatFilterChange,
+  onStatusFilterChange,
+  onStockFilterChange,
+  onEdit,
+  onDelete,
+}: ProductsTabProps) {
+  const [page, setPage] = useState(1);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      const matchQuery =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.spuCode.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.skus.some((s) => s.skuCode.toLowerCase().includes(q));
+      const matchCat = catFilter === "ALL" || p.category === catFilter;
+      const matchStatus =
+        statusFilter === "ALL" || (statusFilter === "ACTIVE" ? p.isActive : !p.isActive);
+      const matchStock =
+        stockFilter === "ALL" ||
+        (stockFilter === "IN_STOCK" && p.stock > 0) ||
+        (stockFilter === "LOW" && p.stock > 0 && p.stock <= 10) ||
+        (stockFilter === "OUT" && p.stock === 0);
+      return matchQuery && matchCat && matchStatus && matchStock;
+    });
+  }, [products, search, catFilter, statusFilter, stockFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
+
+  const hasFilter = Boolean(
+    search || catFilter !== "ALL" || statusFilter !== "ALL" || stockFilter !== "ALL"
+  );
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
+      <div className="flex flex-col gap-3 border-b border-[#E5E5E5] bg-[#F7F7F7] p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex-1 lg:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              onSearchChange(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Cari nama produk, kode SPU, atau SKU..."
+            className="w-full rounded-md border border-[#E5E5E5] bg-white py-2 pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={catFilter}
+            onChange={(e) => {
+              onCatFilterChange(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          >
+            <option value="ALL">Semua Kategori</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.name}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              onStatusFilterChange(e.target.value as "ALL" | "ACTIVE" | "DRAFT");
+              setPage(1);
+            }}
+            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          >
+            <option value="ALL">Semua Status</option>
+            <option value="ACTIVE">Aktif</option>
+            <option value="DRAFT">Draft</option>
+          </select>
+
+          <select
+            value={stockFilter}
+            onChange={(e) => {
+              onStockFilterChange(e.target.value as "ALL" | "IN_STOCK" | "LOW" | "OUT");
+              setPage(1);
+            }}
+            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          >
+            <option value="ALL">Semua Stok</option>
+            <option value="IN_STOCK">Tersedia (&gt; 0)</option>
+            <option value="LOW">Menipis (1–10)</option>
+            <option value="OUT">Habis (0)</option>
+          </select>
+
+          {hasFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                onSearchChange("");
+                onCatFilterChange("ALL");
+                onStatusFilterChange("ALL");
+                onStockFilterChange("ALL");
+                setPage(1);
+              }}
+              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs font-medium text-[#666666] hover:border-[#111111] hover:text-[#111111]"
+            >
+              Reset
+            </button>
+          )}
+
+          <span className="ml-auto text-xs text-[#666666]">
+            {filtered.length}/{products.length} produk
+          </span>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#666666]">
+            <tr>
+              <th className="px-5 py-3.5">Produk &amp; SPU</th>
+              <th className="px-5 py-3.5">Kategori</th>
+              <th className="px-5 py-3.5">Harga Mulai</th>
+              <th className="px-5 py-3.5">SKU &amp; Total Stok</th>
+              <th className="px-5 py-3.5">Status</th>
+              <th className="px-5 py-3.5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F0F0F0]">
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-12 text-center text-xs text-[#666666]">
+                  Tidak ada produk yang cocok.
+                </td>
+              </tr>
+            ) : (
+              paginated.map((product) => (
+                <tr key={product.id} className="hover:bg-[#FAFAFA]">
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="h-11 w-11 rounded-md border border-[#E5E5E5] object-cover"
+                      />
+                      <div>
+                        <p className="font-semibold text-[#111111]">{product.name}</p>
+                        <p className="text-[11px] text-[#666666]">
+                          SPU: {product.spuCode || "-"} • {product.images.length} foto
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5 text-xs font-medium text-[#555555]">
+                    {product.category}
+                  </td>
+                  <td className="px-5 py-3.5 text-xs font-bold text-[#111111]">
+                    {formatRupiah(product.price)}
+                  </td>
+                  <td className="px-5 py-3.5 text-xs text-[#333333]">
+                    <span className="font-semibold">{product.stock} pcs</span>
+                    <span className="ml-1.5 rounded bg-[#F2F2F2] px-1.5 py-0.5 text-[10px] font-medium text-[#555555]">
+                      {product.skus.length} SKU
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        product.isActive
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-zinc-100 text-zinc-500"
+                      }`}
+                    >
+                      {product.isActive ? "Aktif" : "Draft"}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        onClick={() => onEdit(product)}
+                        className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        title="Edit produk"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => onDelete(product)}
+                        className="rounded-md p-2 text-[#666666] hover:bg-red-50 hover:text-red-600"
+                        title="Hapus produk"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        itemLabel="produk"
+        onPageChange={setPage}
+      />
+    </div>
+  );
+}

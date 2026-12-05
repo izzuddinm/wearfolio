@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, SlidersHorizontal, X } from "lucide-react";
 import { formatRupiah, PRODUCT_CATEGORIES } from "@/lib/format";
 import { useCart } from "./CartProvider";
+import { PaginationBar } from "./ui/PaginationBar";
 import { readCategoriesCache, saveCategoriesCache } from "@/lib/category-cache";
 
 export interface PublicProductSku {
@@ -389,46 +390,14 @@ export function StorefrontCatalog({
             })}
           </div>
 
-          {totalPages > 1 && (
-            <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#E5E5E5] pt-6 sm:flex-row">
-              <p className="text-xs text-[#666666]">
-                Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
-                {Math.min(safePage * PAGE_SIZE, filtered.length)} dari {filtered.length} produk
-              </p>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => goToPage(safePage - 1)}
-                  className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Sebelumnya
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
-                  <button
-                    key={pNum}
-                    type="button"
-                    onClick={() => goToPage(pNum)}
-                    className={`h-8 min-w-8 rounded-md border px-2 text-xs font-semibold transition ${
-                      pNum === safePage
-                        ? "border-[#111111] bg-[#111111] text-white"
-                        : "border-[#E5E5E5] bg-white text-[#444444] hover:border-[#111111]"
-                    }`}
-                  >
-                    {pNum}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => goToPage(safePage + 1)}
-                  className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Berikutnya
-                </button>
-              </div>
-            </div>
-          )}
+          <PaginationBar
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            itemLabel="produk"
+            onPageChange={goToPage}
+            variant="centered"
+          />
         </>
       )}
     </section>
