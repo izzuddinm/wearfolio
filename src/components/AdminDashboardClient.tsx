@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
+import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { AdminSidebar } from "./admin/AdminSidebar";
 import { DashboardOverviewTab } from "./admin/DashboardOverviewTab";
@@ -38,7 +39,7 @@ const ProductFormModal = dynamic(() =>
 const MOBILE_TABS: { id: ActiveTab; label: string }[] = [
   { id: "dashboard", label: "Beranda" },
   { id: "products", label: "Produk" },
-  { id: "categories", label: "Kategori" },
+  ...(FEATURES.categories ? [{ id: "categories" as ActiveTab, label: "Kategori" }] : []),
   { id: "orders", label: "Pesanan" },
   { id: "settings", label: "Toko" },
 ];
@@ -120,8 +121,8 @@ export function AdminDashboardClient({
     setModalInitialForm({
       spuCode: "",
       name: "",
-      categoryId: defaultCat?.id || "",
-      category: defaultCat?.name || "",
+      categoryId: FEATURES.categories ? defaultCat?.id || "" : "",
+      category: FEATURES.categories ? defaultCat?.name || "Umum" : "Umum",
       description: "",
       images: [],
       newImageUrl: "",
@@ -311,7 +312,7 @@ export function AdminDashboardClient({
             />
           )}
 
-          {activeTab === "categories" && (
+          {FEATURES.categories && activeTab === "categories" && (
             <CategoriesTab
               categories={categories}
               onCategoriesChange={setCategories}

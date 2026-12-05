@@ -1,6 +1,7 @@
 "use client";
 
 import { formatRupiah } from "@/lib/format";
+import { FEATURES } from "@/lib/features";
 import { OrderStatusBadge, StockBadge } from "@/components/ui/StatusBadge";
 import type { AdminKpis, AdminOrder, AdminProduct } from "./types";
 
@@ -124,7 +125,8 @@ export function DashboardOverviewTab({
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[#111111]">{p.name}</p>
                   <p className="text-[11px] text-[#666666]">
-                    {p.spuCode || p.category} • {p.skus.length} SKU
+                    {p.spuCode || (FEATURES.categories ? p.category : "Produk")} • {p.skus.length}{" "}
+                    SKU
                   </p>
                 </div>
                 <StockBadge stock={p.stock} />

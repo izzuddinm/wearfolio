@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Pencil, Search, Trash2 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
+import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import type { AdminCategory, AdminProduct } from "./types";
 
@@ -46,9 +47,9 @@ export function ProductsTab({
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.spuCode.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
+        (FEATURES.categories && p.category.toLowerCase().includes(q)) ||
         p.skus.some((s) => s.skuCode.toLowerCase().includes(q));
-      const matchCat = catFilter === "ALL" || p.category === catFilter;
+      const matchCat = !FEATURES.categories || catFilter === "ALL" || p.category === catFilter;
       const matchStatus =
         statusFilter === "ALL" || (statusFilter === "ACTIVE" ? p.isActive : !p.isActive);
       const matchStock =
@@ -68,7 +69,10 @@ export function ProductsTab({
   }, [filtered, safePage]);
 
   const hasFilter = Boolean(
-    search || catFilter !== "ALL" || statusFilter !== "ALL" || stockFilter !== "ALL"
+    search ||
+      (FEATURES.categories && catFilter !== "ALL") ||
+      statusFilter !== "ALL" ||
+      stockFilter !== "ALL"
   );
 
   return (
@@ -89,21 +93,23 @@ export function ProductsTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={catFilter}
-            onChange={(e) => {
-              onCatFilterChange(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-          >
-            <option value="ALL">Semua Kategori</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.name}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+          {FEATURES.categories && (
+            <select
+              value={catFilter}
+              onChange={(e) => {
+                onCatFilterChange(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            >
+              <option value="ALL">Semua Kategori</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           <select
             value={statusFilter}
@@ -159,7 +165,7 @@ export function ProductsTab({
           <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#666666]">
             <tr>
               <th className="px-5 py-3.5">Produk &amp; SPU</th>
-              <th className="px-5 py-3.5">Kategori</th>
+              {FEATURES.categories && <th className="px-5 py-3.5">Kategori</th>}
               <th className="px-5 py-3.5">Harga Mulai</th>
               <th className="px-5 py-3.5">SKU &amp; Total Stok</th>
               <th className="px-5 py-3.5">Status</th>
@@ -169,7 +175,10 @@ export function ProductsTab({
           <tbody className="divide-y divide-[#F0F0F0]">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-12 text-center text-xs text-[#666666]">
+                <td
+                  colSpan={FEATURES.categories ? 6 : 5}
+                  className="px-5 py-12 text-center text-xs text-[#666666]"
+                >
                   Tidak ada produk yang cocok.
                 </td>
               </tr>
@@ -191,9 +200,11 @@ export function ProductsTab({
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-xs font-medium text-[#555555]">
-                    {product.category}
-                  </td>
+                  {FEATURES.categories && (
+                    <td className="px-5 py-3.5 text-xs font-medium text-[#555555]">
+                      {product.category}
+                    </td>
+                  )}
                   <td className="px-5 py-3.5 text-xs font-bold text-[#111111]">
                     {formatRupiah(product.price)}
                   </td>

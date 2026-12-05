@@ -8,6 +8,7 @@ import { useCart } from "./CartProvider";
 import { CartDrawer } from "./CartDrawer";
 import { readCategoriesCache, saveCategoriesCache } from "@/lib/category-cache";
 import { apiRequest } from "@/lib/api-client";
+import { FEATURES } from "@/lib/features";
 
 const FALLBACK_TERMS = ["Kaos", "Kemeja", "Hoodie", "Outerwear"];
 
@@ -34,6 +35,7 @@ export function Navbar({
 
   // Load dynamic categories from localStorage cache first, then refresh from API if expired
   useEffect(() => {
+    if (!FEATURES.categories) return;
     const cached = readCategoriesCache();
     if (cached && cached.length > 0) {
       setPopularTerms(cached);
@@ -50,11 +52,13 @@ export function Navbar({
       .catch(() => {});
   }, []);
 
-  const searchHints = popularTerms.map((t) => `Cari ${t.toLowerCase()}...`);
+  const searchHints = FEATURES.categories
+    ? popularTerms.map((t) => `Cari ${t.toLowerCase()}...`)
+    : ["Cari produk..."];
 
   // Rotate Indonesian search hints every 3 seconds when unfocused & empty
   useEffect(() => {
-    if (searchFocused || query || searchHints.length === 0) return;
+    if (!FEATURES.categories || searchFocused || query || searchHints.length <= 1) return;
     const timer = setInterval(() => {
       setHintIdx((prev) => (prev + 1) % searchHints.length);
     }, 3000);
@@ -182,7 +186,7 @@ export function Navbar({
                 </label>
               </form>
 
-              {searchFocused && (
+              {FEATURES.categories && searchFocused && (
                 <div className="absolute right-0 mt-2 w-full rounded-xl border border-[#E5E5E5] bg-white p-3 shadow-lg">
                   <p className="mb-2 text-[11px] font-semibold tracking-wider text-[#888888] uppercase">
                     Kategori Populer

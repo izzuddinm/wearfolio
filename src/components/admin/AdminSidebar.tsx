@@ -10,6 +10,7 @@ import {
   Settings,
   Truck,
 } from "lucide-react";
+import { FEATURES } from "@/lib/features";
 import type { ActiveTab } from "./types";
 
 interface AdminSidebarProps {
@@ -71,19 +72,21 @@ export function AdminSidebar({
           <Box className="h-4 w-4" /> Produk
         </button>
 
-        <button
-          onClick={() => onSelectTab("categories")}
-          className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-semibold transition ${
-            activeTab === "categories"
-              ? "bg-[#111111] text-white"
-              : "text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]"
-          }`}
-        >
-          <span className="flex items-center gap-3">
-            <FolderTree className="h-4 w-4" /> Kategori
-          </span>
-          <span className="text-xs opacity-70">{categoryCount}</span>
-        </button>
+        {FEATURES.categories && (
+          <button
+            onClick={() => onSelectTab("categories")}
+            className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-semibold transition ${
+              activeTab === "categories"
+                ? "bg-[#111111] text-white"
+                : "text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]"
+            }`}
+          >
+            <span className="flex items-center gap-3">
+              <FolderTree className="h-4 w-4" /> Kategori
+            </span>
+            <span className="text-xs opacity-70">{categoryCount}</span>
+          </button>
+        )}
 
         <button
           onClick={() => onSelectTab("orders")}

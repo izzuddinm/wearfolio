@@ -8,4 +8,10 @@ export const FEATURES = {
    * Default: false (SPU-level multi-photo gallery only).
    */
   skuImages: process.env.NEXT_PUBLIC_ENABLE_SKU_IMAGES === "true",
+
+  /**
+   * Add-on: Dynamic Category Management in Admin + Category Filter Pills & Popular Category Hints on Storefront.
+   * Default: false (clean uncategorized product catalog + search & price/newest sorting).
+   */
+  categories: process.env.NEXT_PUBLIC_ENABLE_CATEGORIES === "true",
 } as const;

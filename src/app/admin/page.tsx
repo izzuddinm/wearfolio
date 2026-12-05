@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { verifyActiveAdminSession } from "@/modules/auth/auth.service";
 import { prisma } from "@/lib/prisma";
+import { FEATURES } from "@/lib/features";
 import { categoryService } from "@/modules/categories/category.service";
 import { settingsService } from "@/modules/settings/settings.service";
 import {
@@ -24,7 +25,7 @@ export default async function AdminPage() {
       include: { skus: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     }),
-    categoryService.list(),
+    FEATURES.categories ? categoryService.list() : Promise.resolve([]),
     prisma.order.findMany({
       include: { items: true },
       orderBy: { createdAt: "desc" },

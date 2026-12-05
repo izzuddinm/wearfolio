@@ -79,6 +79,7 @@ export function StorefrontCatalog({
   }, []);
 
   useEffect(() => {
+    if (!FEATURES.categories) return;
     if (dynamicCategories && dynamicCategories.length > 0) {
       setCachedCats(dynamicCategories);
       saveCategoriesCache(dynamicCategories);
@@ -104,11 +105,12 @@ export function StorefrontCatalog({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = products.filter((p) => {
-      const matchCat = selectedCategory === "Semua" || p.category === selectedCategory;
+      const matchCat =
+        !FEATURES.categories || selectedCategory === "Semua" || p.category === selectedCategory;
       const matchQuery =
         !q ||
         p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
+        (FEATURES.categories && p.category.toLowerCase().includes(q)) ||
         (p.spuCode || "").toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         (p.skus || []).some(
@@ -139,7 +141,8 @@ export function StorefrontCatalog({
     document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const hasActiveFilter = selectedCategory !== "Semua" || Boolean(search.trim());
+  const hasActiveFilter =
+    (FEATURES.categories && selectedCategory !== "Semua") || Boolean(search.trim());
 
   return (
     <section
@@ -150,7 +153,9 @@ export function StorefrontCatalog({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-              {selectedCategory === "Semua" ? "Katalog Produk" : selectedCategory}
+              {FEATURES.categories && selectedCategory !== "Semua"
+                ? selectedCategory
+                : "Katalog Produk"}
             </h1>
             {search.trim() && (
               <button
@@ -167,23 +172,24 @@ export function StorefrontCatalog({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ${
-                  active
-                    ? "border-[#111111] bg-[#111111] text-white"
-                    : "border-[#E5E5E5] bg-white text-[#444444] hover:border-[#111111] hover:text-[#111111]"
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+          {FEATURES.categories &&
+            categories.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ${
+                    active
+                      ? "border-[#111111] bg-[#111111] text-white"
+                      : "border-[#E5E5E5] bg-white text-[#444444] hover:border-[#111111] hover:text-[#111111]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
 
           <select
             value={sortBy}
@@ -206,7 +212,9 @@ export function StorefrontCatalog({
           </p>
           <p className="mt-1 text-xs text-[#666666]">
             {hasActiveFilter
-              ? "Coba ubah kata kunci atau pilih kategori lain."
+              ? FEATURES.categories
+                ? "Coba ubah kata kunci atau pilih kategori lain."
+                : "Coba gunakan kata kunci pencarian lain."
               : "Koleksi produk sedang disiapkan. Silakan kembali beberapa saat lagi."}
           </p>
           {hasActiveFilter && (
@@ -218,7 +226,7 @@ export function StorefrontCatalog({
               }}
               className="mt-4 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
             >
-              Reset Filter
+              {FEATURES.categories ? "Reset Filter" : "Hapus Pencarian"}
             </button>
           )}
         </div>
@@ -361,7 +369,7 @@ export function StorefrontCatalog({
 
                   <div className="mt-2 flex flex-1 flex-col">
                     <div className="flex items-center justify-between text-xs text-[#666666]">
-                      <span>{product.category}</span>
+                      <span>{FEATURES.categories ? product.category : product.spuCode || "Koleksi"}</span>
                       <span>Stok {displayStock}</span>
                     </div>
                     <Link

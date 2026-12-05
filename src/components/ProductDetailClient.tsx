@@ -139,16 +139,16 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
       {/* Product Info + SPU/SKU Picker */}
       <div className="flex flex-col justify-center md:col-span-6">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#666666]">
-          <span className="font-medium">{product.category}</span>
+          {FEATURES.categories && <span className="font-medium">{product.category}</span>}
           {product.spuCode && (
             <>
-              <span>•</span>
+              {FEATURES.categories && <span>•</span>}
               <span>SPU: {product.spuCode}</span>
             </>
           )}
           {activeSku?.skuCode && (
             <>
-              <span>•</span>
+              {(FEATURES.categories || Boolean(product.spuCode)) && <span>•</span>}
               <span>SKU: {activeSku.skuCode}</span>
             </>
           )}

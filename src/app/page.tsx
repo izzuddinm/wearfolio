@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { StorefrontCatalog, type PublicProduct } from "@/components/StorefrontCatalog";
 import { DEFAULT_STORE_SETTINGS, settingsService } from "@/modules/settings/settings.service";
 import { categoryService } from "@/modules/categories/category.service";
+import { FEATURES } from "@/lib/features";
 import { normalizeWhatsappNumber } from "@/lib/format";
 
 // ISR: served instantaneously from cache (~10ms), automatically revalidated when Admin mutates data
@@ -25,7 +26,7 @@ export default async function HomePage() {
           include: { skus: { orderBy: { createdAt: "asc" } } },
           orderBy: { createdAt: "desc" },
         }),
-        categoryService.list(),
+        FEATURES.categories ? categoryService.list() : Promise.resolve([]),
         settingsService.get(),
       ])
     );

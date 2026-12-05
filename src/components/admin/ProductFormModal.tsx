@@ -136,12 +136,16 @@ export function ProductFormModal({
 
     setSaving(true);
     try {
-      const selectedCat = categories.find((c) => c.id === form.categoryId);
+      const selectedCat = FEATURES.categories
+        ? categories.find((c) => c.id === form.categoryId)
+        : undefined;
       const payload = {
         spuCode: spuTrim,
         name: nameTrim,
-        categoryId: selectedCat?.id || null,
-        category: selectedCat?.name || form.category,
+        categoryId: FEATURES.categories ? selectedCat?.id || null : form.categoryId || null,
+        category: FEATURES.categories
+          ? selectedCat?.name || form.category || "Umum"
+          : form.category || "Umum",
         description: descTrim,
         images: form.images,
         imageUrl: form.images[0],
@@ -223,29 +227,31 @@ export function ProductFormModal({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#333333]">Kategori *</label>
-              <select
-                value={form.categoryId}
-                onChange={(e) => {
-                  const cat = categories.find((c) => c.id === e.target.value);
-                  setForm({
-                    ...form,
-                    categoryId: e.target.value,
-                    category: cat?.name || form.category,
-                  });
-                }}
-                className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-end pb-1.5">
+          <div className={FEATURES.categories ? "grid gap-3 sm:grid-cols-2" : "flex items-center"}>
+            {FEATURES.categories && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#333333]">Kategori *</label>
+                <select
+                  value={form.categoryId}
+                  onChange={(e) => {
+                    const cat = categories.find((c) => c.id === e.target.value);
+                    setForm({
+                      ...form,
+                      categoryId: e.target.value,
+                      category: cat?.name || form.category,
+                    });
+                  }}
+                  className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className={FEATURES.categories ? "flex items-end pb-1.5" : ""}>
               <label className="flex items-center gap-2 text-xs font-semibold text-[#333333]">
                 <input
                   type="checkbox"
