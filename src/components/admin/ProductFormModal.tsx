@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { digitsOnly } from "@/lib/image-compress";
@@ -21,6 +21,27 @@ interface ProductFormModalProps {
   onSaved: (product: AdminProduct, isEdit: boolean) => void;
 }
 
+function serializeProductForm(f: ProductFormState): string {
+  return JSON.stringify({
+    spuCode: f.spuCode.trim().toUpperCase(),
+    name: f.name.trim(),
+    categoryId: f.categoryId,
+    category: f.category,
+    description: f.description.trim(),
+    images: f.images,
+    isActive: f.isActive,
+    skus: f.skus.map((s) => ({
+      id: s.id || "",
+      skuCode: s.skuCode.trim().toUpperCase(),
+      color: s.color.trim(),
+      size: s.size.trim().toUpperCase(),
+      price: String(s.price).trim(),
+      stock: String(s.stock).trim(),
+      imageUrl: (s.imageUrl || "").trim(),
+    })),
+  });
+}
+
 export function ProductFormModal({
   editingProductId,
   initialForm,
@@ -32,6 +53,12 @@ export function ProductFormModal({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+
+  const initialSnapshot = useMemo(() => serializeProductForm(initialForm), [initialForm]);
+  const hasChanges = useMemo(
+    () => !editingProductId || serializeProductForm(form) !== initialSnapshot,
+    [editingProductId, form, initialSnapshot]
+  );
 
   const handleUploadMultiple = async (files: FileList) => {
     const fileArr = Array.from(files);
@@ -607,10 +634,10 @@ export function ProductFormModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="rounded-md bg-[#111111] px-5 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+              disabled={saving || uploading || !hasChanges}
+              className="rounded-md bg-[#111111] px-5 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {saving ? "Menyimpan..." : "Simpan Produk"}
+              {saving ? "Menyimpan..." : editingProductId ? "Perbarui Produk" : "Simpan Produk"}
             </button>
           </div>
         </form>

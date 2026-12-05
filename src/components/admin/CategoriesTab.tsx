@@ -23,6 +23,13 @@ export function CategoriesTab({
   const [catSort, setCatSort] = useState("0");
   const [savingCat, setSavingCat] = useState(false);
 
+  const editingCat = editingCatId ? categories.find((c) => c.id === editingCatId) ?? null : null;
+  const hasCatChanges = editingCat
+    ? catName.trim() !== editingCat.name ||
+      catDesc.trim() !== editingCat.description ||
+      (Number(catSort) || 0) !== editingCat.sortOrder
+    : Boolean(catName.trim());
+
   const resetForm = () => {
     setEditingCatId(null);
     setCatName("");
@@ -138,8 +145,8 @@ export function CategoriesTab({
         <div className="mt-5 flex gap-2">
           <button
             type="submit"
-            disabled={savingCat}
-            className="rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+            disabled={savingCat || !hasCatChanges}
+            className="rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {savingCat ? "Menyimpan..." : editingCatId ? "Perbarui Kategori" : "Tambah Kategori"}
           </button>

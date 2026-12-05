@@ -70,6 +70,9 @@ export function AdminDashboardClient({
   const [settings, setSettings] = useState<AdminSettings>(initialSettings);
 
   const [toast, setToast] = useState("");
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2800);
@@ -109,10 +112,49 @@ export function AdminDashboardClient({
     return { totalProducts: products.length, newOrders, toShip, revenue };
   }, [products, orders]);
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
+  const handleLogout = () => {
+    setLogoutModalOpen(true);
+  };
+
+  const confirmLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.assign("/admin/login");
+    } catch {
+      setLoggingOut(false);
+      router.push("/admin/login");
+      router.refresh();
+    }
+  };
+
+  const handleToggleProductActive = async (product: AdminProduct) => {
+    const nextActive = !product.isActive;
+    setTogglingProductId(product.id);
+    try {
+      const res = await apiRequest<AdminProduct>(`/api/products/${product.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      if (res.data) {
+        const normalized: AdminProduct = {
+          ...res.data,
+          spuCode: res.data.spuCode || "",
+          images: res.data.images?.length ? res.data.images : [res.data.imageUrl],
+          skus: res.data.skus || [],
+        };
+        setProducts((prev) => prev.map((p) => (p.id === product.id ? normalized : p)));
+        showToast(
+          nextActive
+            ? `"${product.name}" diaktifkan di toko publik.`
+            : `"${product.name}" dinonaktifkan dari toko publik.`
+        );
+      }
+    } catch (err) {
+      showToast(formatApiError(err, "Gagal mengubah status produk."));
+    } finally {
+      setTogglingProductId(null);
+    }
   };
 
   const openCreateProduct = () => {
@@ -303,10 +345,12 @@ export function AdminDashboardClient({
               catFilter={productCatFilter}
               statusFilter={productStatusFilter}
               stockFilter={productStockFilter}
+              togglingProductId={togglingProductId}
               onSearchChange={setProductSearch}
               onCatFilterChange={setProductCatFilter}
               onStatusFilterChange={setProductStatusFilter}
               onStockFilterChange={setProductStockFilter}
+              onToggleActive={handleToggleProductActive}
               onEdit={openEditProduct}
               onDelete={handleDeleteProduct}
             />
@@ -364,6 +408,44 @@ export function AdminDashboardClient({
             setProductModalOpen(false);
           }}
         />
+      )}
+
+      {logoutModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-sm rounded-lg border border-[#E5E5E5] bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <LogOut className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#111111]">Keluar dari Panel Admin?</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#666666]">
+                  Sesi Anda saat ini akan diakhiri. Anda perlu masuk kembali untuk mengelola
+                  produk dan pesanan.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => setLogoutModalOpen(false)}
+                className="rounded-md border border-[#E5E5E5] px-4 py-2 text-xs font-semibold text-[#555555] transition hover:border-[#111111] hover:text-[#111111] disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={confirmLogout}
+                className="rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                {loggingOut ? "Keluar..." : "Ya, Keluar"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -16,10 +16,12 @@ interface ProductsTabProps {
   catFilter: string;
   statusFilter: "ALL" | "ACTIVE" | "DRAFT";
   stockFilter: "ALL" | "IN_STOCK" | "LOW" | "OUT";
+  togglingProductId: string | null;
   onSearchChange: (val: string) => void;
   onCatFilterChange: (val: string) => void;
   onStatusFilterChange: (val: "ALL" | "ACTIVE" | "DRAFT") => void;
   onStockFilterChange: (val: "ALL" | "IN_STOCK" | "LOW" | "OUT") => void;
+  onToggleActive: (product: AdminProduct) => void;
   onEdit: (product: AdminProduct) => void;
   onDelete: (product: AdminProduct) => void;
 }
@@ -31,10 +33,12 @@ export function ProductsTab({
   catFilter,
   statusFilter,
   stockFilter,
+  togglingProductId,
   onSearchChange,
   onCatFilterChange,
   onStatusFilterChange,
   onStockFilterChange,
+  onToggleActive,
   onEdit,
   onDelete,
 }: ProductsTabProps) {
@@ -215,15 +219,38 @@ export function ProductsTab({
                     </span>
                   </td>
                   <td className="px-5 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={product.isActive}
+                      disabled={togglingProductId === product.id}
+                      onClick={() => onToggleActive(product)}
+                      title={
                         product.isActive
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-zinc-100 text-zinc-600"
-                      }`}
+                          ? "Klik untuk nonaktifkan produk"
+                          : "Klik untuk aktifkan produk"
+                      }
+                      className="inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-white py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition hover:border-[#111111] disabled:cursor-wait disabled:opacity-60"
                     >
-                      {product.isActive ? "Aktif" : "Nonaktif"}
-                    </span>
+                      <span
+                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                          product.isActive ? "bg-emerald-600" : "bg-zinc-300"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                            product.isActive ? "translate-x-3.5" : "translate-x-0.5"
+                          }`}
+                        />
+                      </span>
+                      <span className={product.isActive ? "text-emerald-700" : "text-zinc-500"}>
+                        {togglingProductId === product.id
+                          ? "..."
+                          : product.isActive
+                          ? "Aktif"
+                          : "Nonaktif"}
+                      </span>
+                    </button>
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1">

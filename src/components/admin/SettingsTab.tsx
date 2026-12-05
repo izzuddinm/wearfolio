@@ -16,9 +16,12 @@ interface SettingsTabProps {
 export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTabProps) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(settings));
+  const hasSettingsChanges = JSON.stringify(settings) !== savedSnapshot;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasSettingsChanges) return;
     setSaving(true);
     try {
       const res = await apiRequest<AdminSettings>("/api/settings", {
@@ -27,6 +30,7 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
       });
       if (res.data) {
         onSettingsChange(() => res.data!);
+        setSavedSnapshot(JSON.stringify(res.data));
         try {
           localStorage.removeItem("wearfolio_settings_cache_v1");
         } catch {}
@@ -377,8 +381,8 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={saving}
-          className="rounded-md bg-[#111111] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+          disabled={saving || uploading || !hasSettingsChanges}
+          className="rounded-md bg-[#111111] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {saving ? "Menyimpan..." : "Simpan Semua Pengaturan"}
         </button>

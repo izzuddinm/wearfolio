@@ -50,6 +50,13 @@ export function OrdersTab({
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
 
+  const hasOrderChanges = Boolean(
+    selectedOrder &&
+      (orderStatus !== selectedOrder.status ||
+        orderCourier.trim() !== (selectedOrder.courier ?? "").trim() ||
+        orderResi.trim() !== (selectedOrder.trackingNumber ?? "").trim())
+  );
+
   const handleSelectOrder = (order: AdminOrder) => {
     onSelectOrder(order);
     setOrderStatus(order.status);
@@ -111,6 +118,8 @@ export function OrdersTab({
           prev.map((o) => (o.id === selectedOrder.id ? res.data!.order : o))
         );
         setOrderStatus(res.data.order.status);
+        setOrderCourier(res.data.order.courier ?? "");
+        setOrderResi(res.data.order.trackingNumber ?? "");
         const changed = res.data.updatedProducts;
         if (Array.isArray(changed) && changed.length > 0) {
           const changedMap = new Map(
@@ -410,8 +419,8 @@ export function OrdersTab({
 
             <button
               type="submit"
-              disabled={savingOrder}
-              className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+              disabled={savingOrder || !hasOrderChanges}
+              className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {savingOrder ? "Menyimpan..." : "Simpan & Perbarui Resi"}
             </button>
