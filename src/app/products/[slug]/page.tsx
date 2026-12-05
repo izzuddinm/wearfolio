@@ -62,7 +62,7 @@ export default async function ProductDetailPage({
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F7F7]">
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <Link
           href="/#katalog"
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#666666] hover:text-[#111111]"

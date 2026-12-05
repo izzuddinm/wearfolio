@@ -73,7 +73,7 @@ export default async function HomePage() {
           id="tentang-kami"
           className="mt-10 border-t border-[#E5E5E5] bg-[#F7F7F7] py-14"
         >
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-12 lg:px-8">
+          <div className="mx-auto grid max-w-[1680px] gap-8 px-4 sm:px-6 md:grid-cols-12 lg:px-10">
             <div className="md:col-span-7">
               <p className="text-xs font-semibold tracking-wider text-[#666666] uppercase">
                 Tentang Kami

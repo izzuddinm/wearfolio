@@ -34,7 +34,7 @@ export interface PublicProduct {
   skus?: PublicProductSku[];
 }
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 20;
 
 export function StorefrontCatalog({
   products,
@@ -140,7 +140,7 @@ export function StorefrontCatalog({
   };
 
   return (
-    <section id="katalog" className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <section id="katalog" className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-6 flex flex-col gap-4 border-b border-[#E5E5E5] pb-5 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -213,7 +213,7 @@ export function StorefrontCatalog({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 lg:gap-x-5">
             {paginatedProducts.map((product) => {
               const skus = product.skus ?? [];
               const colors = Array.from(new Set(skus.map((s) => s.color))).filter(Boolean);

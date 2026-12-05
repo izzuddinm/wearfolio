@@ -2,7 +2,7 @@ export default function ProductDetailLoading() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F7F7]">
       <div className="h-16 border-b border-[#E5E5E5] bg-white" />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <div className="mb-6 h-4 w-36 animate-pulse rounded bg-[#E5E5E5]" />
         <div className="grid gap-8 rounded-lg border border-[#E5E5E5] bg-white p-5 sm:p-8 lg:grid-cols-12">
           <div className="lg:col-span-6">
