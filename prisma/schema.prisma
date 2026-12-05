@@ -9,12 +9,13 @@ datasource db {
 }
 
 model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  role         String   @default("SUPER_ADMIN")
-  createdAt    DateTime @default(now())
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String
+  passwordHash    String
+  role            String   @default("SUPER_ADMIN")
+  activeSessionId String?
+  createdAt       DateTime @default(now())
 }
 
 model Category {

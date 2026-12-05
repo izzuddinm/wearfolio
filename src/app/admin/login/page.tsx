@@ -1,24 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("admin@wearfolio.id");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [idleNotice, setIdleNotice] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState("");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const reason = new URLSearchParams(window.location.search).get("reason");
       if (reason === "idle") {
-        setIdleNotice(true);
+        setSessionNotice(
+          "Sesi login berakhir karena tidak ada aktivitas selama 30 menit. Silakan login kembali."
+        );
+      } else if (reason === "replaced") {
+        setSessionNotice(
+          "Sesi Anda dihentikan karena akun ini login di perangkat lain. Hanya 1 perangkat yang diizinkan aktif."
+        );
       }
     }
   }, []);
@@ -34,11 +38,18 @@ export default function AdminLoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      router.push("/admin");
-      router.refresh();
+      // Full page navigation guarantees the new httpOnly session cookie is sent immediately
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const target =
+        nextParam && nextParam.startsWith("/admin") && nextParam !== "/admin/login"
+          ? nextParam
+          : "/admin";
+      window.location.assign(target);
     } catch (err) {
       setError(formatApiError(err, "Login gagal."));
-    } finally {
       setLoading(false);
     }
   };
@@ -56,9 +67,9 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        {idleNotice && !error && (
-          <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
-            Sesi login berakhir otomatis karena tidak ada aktivitas selama 30 menit. Silakan login kembali.
+        {sessionNotice && !error && (
+          <div className="mb-4 rounded-md border border-[#E5E5E5] bg-[#F7F7F7] px-4 py-3 text-xs font-medium text-[#111111]">
+            {sessionNotice}
           </div>
         )}
 

@@ -15,6 +15,19 @@ export async function proxy(request: NextRequest) {
     const session = token ? await verifyAdminSession(token) : null;
 
     if (pathname === "/admin/login") {
+      // If redirected due to idle/replaced session, clear stale cookie and allow login page
+      const reason = request.nextUrl.searchParams.get("reason");
+      if (reason === "replaced" || reason === "idle") {
+        const res = NextResponse.next();
+        res.cookies.set(ADMIN_COOKIE_NAME, "", {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          maxAge: 0,
+        });
+        return res;
+      }
       if (session) {
         return NextResponse.redirect(new URL("/admin", request.url));
       }

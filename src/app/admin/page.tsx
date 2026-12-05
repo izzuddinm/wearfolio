@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { verifyActiveAdminSession } from "@/modules/auth/auth.service";
 import { prisma } from "@/lib/prisma";
 import { categoryService } from "@/modules/categories/category.service";
 import { settingsService } from "@/modules/settings/settings.service";
@@ -14,9 +14,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const session = await getAdminSession();
+  const { session, reason } = await verifyActiveAdminSession();
   if (!session) {
-    redirect("/admin/login");
+    redirect(reason === "replaced" ? "/admin/login?reason=replaced" : "/admin/login");
   }
 
   const [products, categories, orders, settings] = await Promise.all([

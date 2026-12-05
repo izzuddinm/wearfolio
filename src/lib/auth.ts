@@ -9,6 +9,7 @@ export interface AdminSessionPayload {
   email: string;
   name: string;
   role: "SUPER_ADMIN";
+  sid: string;
 }
 
 function getSecretKey() {
@@ -21,6 +22,7 @@ export async function signAdminSession(payload: AdminSessionPayload): Promise<st
     email: payload.email,
     name: payload.name,
     role: payload.role,
+    sid: payload.sid,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.sub)
@@ -32,7 +34,13 @@ export async function signAdminSession(payload: AdminSessionPayload): Promise<st
 export async function verifyAdminSession(token: string): Promise<AdminSessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
-    if (payload.role !== "SUPER_ADMIN" || !payload.sub || typeof payload.email !== "string") {
+    if (
+      payload.role !== "SUPER_ADMIN" ||
+      !payload.sub ||
+      typeof payload.email !== "string" ||
+      typeof payload.sid !== "string" ||
+      !payload.sid
+    ) {
       return null;
     }
     return {
@@ -40,6 +48,7 @@ export async function verifyAdminSession(token: string): Promise<AdminSessionPay
       email: payload.email,
       name: typeof payload.name === "string" ? payload.name : "Super Admin",
       role: "SUPER_ADMIN",
+      sid: payload.sid,
     };
   } catch {
     return null;
