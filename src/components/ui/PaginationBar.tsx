@@ -9,6 +9,21 @@ export interface PaginationBarProps {
   variant?: "compact" | "centered";
 }
 
+function getVisiblePages(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("ellipsis");
+  pages.push(total);
+  return pages;
+}
+
 export function PaginationBar({
   currentPage,
   totalPages,
@@ -19,7 +34,7 @@ export function PaginationBar({
 }: PaginationBarProps) {
   if (totalItems === 0) return null;
 
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const pages = getVisiblePages(currentPage, totalPages);
 
   if (variant === "centered") {
     if (totalPages <= 1) return null;
@@ -37,21 +52,27 @@ export function PaginationBar({
           Sebelumnya
         </button>
 
-        {pages.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onPageChange(p)}
-            aria-current={p === currentPage ? "page" : undefined}
-            className={`h-9 min-w-9 rounded-md border px-2.5 text-xs font-semibold transition ${
-              p === currentPage
-                ? "border-[#111111] bg-[#111111] text-white"
-                : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
-            }`}
-          >
-            {p}
-          </button>
-        ))}
+        {pages.map((p, idx) =>
+          p === "ellipsis" ? (
+            <span key={`e-${idx}`} className="px-1.5 text-xs text-[#888888]">
+              ...
+            </span>
+          ) : (
+            <button
+              key={p}
+              type="button"
+              onClick={() => onPageChange(p)}
+              aria-current={p === currentPage ? "page" : undefined}
+              className={`h-9 min-w-9 rounded-md border px-2.5 text-xs font-semibold transition ${
+                p === currentPage
+                  ? "border-[#111111] bg-[#111111] text-white"
+                  : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+              }`}
+            >
+              {p}
+            </button>
+          )
+        )}
 
         <button
           type="button"
@@ -79,20 +100,26 @@ export function PaginationBar({
         >
           Prev
         </button>
-        {pages.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onPageChange(p)}
-            className={`h-7 min-w-7 rounded-md border px-2 text-xs font-semibold transition ${
-              p === currentPage
-                ? "border-[#111111] bg-[#111111] text-white"
-                : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
-            }`}
-          >
-            {p}
-          </button>
-        ))}
+        {pages.map((p, idx) =>
+          p === "ellipsis" ? (
+            <span key={`e-${idx}`} className="px-1 text-xs text-[#888888]">
+              ...
+            </span>
+          ) : (
+            <button
+              key={p}
+              type="button"
+              onClick={() => onPageChange(p)}
+              className={`h-7 min-w-7 rounded-md border px-2 text-xs font-semibold transition ${
+                p === currentPage
+                  ? "border-[#111111] bg-[#111111] text-white"
+                  : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+              }`}
+            >
+              {p}
+            </button>
+          )
+        )}
         <button
           type="button"
           disabled={currentPage >= totalPages}
