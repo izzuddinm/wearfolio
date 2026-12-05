@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 
@@ -24,6 +25,7 @@ export default function RootLayout({
     <html lang="id" className={`${archivo.variable} h-full antialiased`}>
       <body className="flex min-h-dvh flex-col bg-white text-[#111111]">
         <CartProvider>{children}</CartProvider>
+        <Analytics />
       </body>
     </html>
   );
