@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { Plus, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { uploadCompressedImage } from "@/lib/upload-client";
 import { FEATURES } from "@/lib/features";
@@ -18,8 +18,66 @@ interface ProductFormModalProps {
   editingProductId: string | null;
   initialForm: ProductFormState;
   categories: AdminCategory[];
+  existingSpuCodes?: string[];
   onClose: () => void;
   onSaved: (product: AdminProduct, isEdit: boolean) => void;
+}
+
+function cleanAlphaNum(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
+function generateNextSpuCode(category: string, existingSpus: Set<string>): string {
+  const catCode = cleanAlphaNum(category).slice(0, 3) || "PRD";
+  const prefix = `WF${catCode}`;
+  let seq = 1;
+  while (seq < 9999) {
+    const candidate = `${prefix}${String(seq).padStart(3, "0")}`;
+    if (!existingSpus.has(candidate)) return candidate;
+    seq += 1;
+  }
+  return `${prefix}${Date.now().toString().slice(-4)}`;
+}
+
+function buildAutoSkuCode(
+  spuCode: string,
+  color: string,
+  size: string,
+  idx: number,
+  used: Set<string>
+): string {
+  const spu = cleanAlphaNum(spuCode) || "WFPRD001";
+  const colorCode = cleanAlphaNum(color).slice(0, 3);
+  const sizeCode = cleanAlphaNum(size).slice(0, 4);
+  const base = colorCode || sizeCode ? `${spu}${colorCode}${sizeCode}` : `${spu}V${idx + 1}`;
+  let candidate = base;
+  let suffix = 2;
+  while (used.has(candidate)) {
+    candidate = `${base}${suffix}`;
+    suffix += 1;
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+function syncAutoSkus(
+  skus: ProductFormState["skus"],
+  spuCode: string,
+  manualRows: Set<number>
+): ProductFormState["skus"] {
+  const used = new Set<string>();
+  skus.forEach((row, i) => {
+    if (manualRows.has(i) && row.skuCode.trim()) {
+      used.add(cleanAlphaNum(row.skuCode));
+    }
+  });
+  return skus.map((row, i) => {
+    if (manualRows.has(i)) return row;
+    return {
+      ...row,
+      skuCode: buildAutoSkuCode(spuCode, row.color, row.size, i, used),
+    };
+  });
 }
 
 function serializeProductForm(f: ProductFormState): string {
@@ -47,10 +105,26 @@ export function ProductFormModal({
   editingProductId,
   initialForm,
   categories,
+  existingSpuCodes = [],
   onClose,
   onSaved,
 }: ProductFormModalProps) {
-  const [form, setForm] = useState<ProductFormState>(initialForm);
+  const existingSpuSet = useMemo(
+    () => new Set(existingSpuCodes.map((c) => cleanAlphaNum(c))),
+    [existingSpuCodes]
+  );
+
+  const [spuManuallyEdited, setSpuManuallyEdited] = useState(Boolean(editingProductId));
+  const [manualSkuRows, setManualSkuRows] = useState<Set<number>>(() =>
+    editingProductId ? new Set(initialForm.skus.map((_, i) => i)) : new Set()
+  );
+
+  const [form, setForm] = useState<ProductFormState>(() => {
+    if (editingProductId || initialForm.spuCode.trim()) return initialForm;
+    const autoSpu = generateNextSpuCode(initialForm.category, existingSpuSet);
+    const autoSkus = syncAutoSkus(initialForm.skus, autoSpu, new Set());
+    return { ...initialForm, spuCode: autoSpu, skus: autoSkus };
+  });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -230,19 +304,40 @@ export function ProductFormModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-5">
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#333333]">Kode SPU *</label>
+              <div className="mb-1 flex items-center justify-between gap-1">
+                <label className="block text-xs font-semibold text-[#333333]">Kode SPU *</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextSpu = generateNextSpuCode(form.category, existingSpuSet);
+                    setSpuManuallyEdited(false);
+                    setForm((prev) => ({
+                      ...prev,
+                      spuCode: nextSpu,
+                      skus: syncAutoSkus(prev.skus, nextSpu, manualSkuRows),
+                    }));
+                  }}
+                  title="Generate kode SPU otomatis sesuai kategori"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-[#555555] hover:bg-[#F0F0F0] hover:text-[#111111]"
+                >
+                  <RefreshCw className="h-3 w-3" /> Auto
+                </button>
+              </div>
               <input
                 type="text"
                 required
                 minLength={3}
                 value={form.spuCode}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    spuCode: e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
-                  })
-                }
-                placeholder="WFTEE001"
+                onChange={(e) => {
+                  const nextSpu = e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                  setSpuManuallyEdited(true);
+                  setForm((prev) => ({
+                    ...prev,
+                    spuCode: nextSpu,
+                    skus: syncAutoSkus(prev.skus, nextSpu, manualSkuRows),
+                  }));
+                }}
+                placeholder="WFKAO001"
                 className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm uppercase focus:border-[#111111] focus:outline-none"
               />
             </div>
@@ -270,10 +365,22 @@ export function ProductFormModal({
                   value={form.categoryId}
                   onChange={(e) => {
                     const cat = categories.find((c) => c.id === e.target.value);
-                    setForm({
-                      ...form,
-                      categoryId: e.target.value,
-                      category: cat?.name || form.category,
+                    const nextCatName = cat?.name || form.category;
+                    setForm((prev) => {
+                      const nextSpu =
+                        !editingProductId && !spuManuallyEdited
+                          ? generateNextSpuCode(nextCatName, existingSpuSet)
+                          : prev.spuCode;
+                      return {
+                        ...prev,
+                        categoryId: e.target.value,
+                        category: nextCatName,
+                        spuCode: nextSpu,
+                        skus:
+                          nextSpu !== prev.spuCode
+                            ? syncAutoSkus(prev.skus, nextSpu, manualSkuRows)
+                            : prev.skus,
+                      };
                     });
                   }}
                   className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
@@ -416,21 +523,41 @@ export function ProductFormModal({
                   Atur kode SKU, warna, ukuran, harga, dan stok untuk tiap varian.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setForm((prev) => ({
-                    ...prev,
-                    skus: [
-                      ...prev.skus,
-                      { skuCode: "", color: "", size: "", price: "", stock: "", imageUrl: "" },
-                    ],
-                  }))
-                }
-                className="inline-flex items-center gap-1 rounded-md border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
-              >
-                <Plus className="h-3.5 w-3.5" /> Tambah SKU
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const resetManual = new Set<number>();
+                    setManualSkuRows(resetManual);
+                    setForm((prev) => ({
+                      ...prev,
+                      skus: syncAutoSkus(prev.skus, prev.spuCode, resetManual),
+                    }));
+                  }}
+                  title="Generate ulang semua kode SKU dari SPU + Warna + Ukuran"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#444444] hover:border-[#111111] hover:text-[#111111]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Auto SKU
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => {
+                      const nextSkus = [
+                        ...prev.skus,
+                        { skuCode: "", color: "", size: "", price: "", stock: "", imageUrl: "" },
+                      ];
+                      return {
+                        ...prev,
+                        skus: syncAutoSkus(nextSkus, prev.spuCode, manualSkuRows),
+                      };
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-md border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Tambah SKU
+                </button>
+              </div>
             </div>
 
             <div className="mt-3 grid grid-cols-12 gap-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666]">
@@ -454,7 +581,8 @@ export function ProductFormModal({
                       required
                       minLength={3}
                       value={sku.skuCode}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setManualSkuRows((prev) => new Set(prev).add(idx));
                         setForm((prev) => ({
                           ...prev,
                           skus: prev.skus.map((r, i) =>
@@ -467,23 +595,27 @@ export function ProductFormModal({
                                 }
                               : r
                           ),
-                        }))
-                      }
-                      placeholder="WFTEEBLKM"
+                        }));
+                      }}
+                      placeholder="WFKAO001HITM"
                       className="col-span-3 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none"
                     />
                     <input
                       type="text"
                       required
                       value={sku.color}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          skus: prev.skus.map((r, i) =>
-                            i === idx ? { ...r, color: e.target.value } : r
-                          ),
-                        }))
-                      }
+                      onChange={(e) => {
+                        const nextColor = e.target.value;
+                        setForm((prev) => {
+                          const updated = prev.skus.map((r, i) =>
+                            i === idx ? { ...r, color: nextColor } : r
+                          );
+                          return {
+                            ...prev,
+                            skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
+                          };
+                        });
+                      }}
                       placeholder="Hitam"
                       className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
                     />
@@ -491,14 +623,18 @@ export function ProductFormModal({
                       type="text"
                       required
                       value={sku.size}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          skus: prev.skus.map((r, i) =>
-                            i === idx ? { ...r, size: e.target.value.toUpperCase() } : r
-                          ),
-                        }))
-                      }
+                      onChange={(e) => {
+                        const nextSize = e.target.value.toUpperCase();
+                        setForm((prev) => {
+                          const updated = prev.skus.map((r, i) =>
+                            i === idx ? { ...r, size: nextSize } : r
+                          );
+                          return {
+                            ...prev,
+                            skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
+                          };
+                        });
+                      }}
                       placeholder="M"
                       className="col-span-1 rounded border border-[#E5E5E5] px-2 py-1.5 text-center text-xs uppercase focus:border-[#111111] focus:outline-none"
                     />

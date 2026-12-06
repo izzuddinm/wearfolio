@@ -637,6 +637,7 @@ export function AdminDashboardClient({
           editingProductId={editingProductId}
           initialForm={modalInitialForm}
           categories={categories}
+          existingSpuCodes={products.map((p) => p.spuCode).filter(Boolean)}
           onClose={() => setProductModalOpen(false)}
           onSaved={(saved, isEdit) => {
             if (isEdit) {
