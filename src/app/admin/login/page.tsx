@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("admin@wearfolio.id");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sessionNotice, setSessionNotice] = useState("");
@@ -99,13 +100,21 @@ export default function AdminLoginPage() {
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-md border border-[#E5E5E5] py-2.5 pl-10 pr-4 text-sm focus:border-[#111111] focus:outline-none"
+                className="w-full rounded-md border border-[#E5E5E5] py-2.5 pl-10 pr-10 text-sm focus:border-[#111111] focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-[#888888] transition hover:text-[#111111]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 

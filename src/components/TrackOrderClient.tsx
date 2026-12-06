@@ -12,6 +12,7 @@ import {
   QrCode,
   Search,
   Truck,
+  XCircle,
 } from "lucide-react";
 import {
   buildWhatsAppPaymentUrl,
@@ -169,7 +170,18 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
 
             <p className="mt-2 text-xs text-[#666666]">{statusMeta.description}</p>
 
-            {order.status !== "CANCELLED" && (
+            {order.status === "CANCELLED" ? (
+              <div className="mt-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50/70 p-4">
+                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                <div>
+                  <p className="text-xs font-bold text-red-800">Pesanan Dibatalkan</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-red-700">
+                    Pesanan ini telah dibatalkan dan tidak akan diproses untuk pengiriman. Jika
+                    membutuhkan bantuan, silakan hubungi Admin via WhatsApp.
+                  </p>
+                </div>
+              </div>
+            ) : (
               <div className="mt-6 grid grid-cols-4 gap-2">
                 {ORDER_TRACKING_STEPS.map((step, idx) => {
                   const completed = statusMeta.stepIndex >= idx;
@@ -206,7 +218,11 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
               <h2 className="text-sm font-bold text-[#111111]">Informasi Pengiriman & Resi</h2>
             </div>
 
-            {order.trackingNumber ? (
+            {order.status === "CANCELLED" ? (
+              <p className="mt-3 rounded-md border border-red-200 bg-red-50/50 p-4 text-xs text-red-700">
+                Pengiriman dibatalkan karena pesanan berstatus Dibatalkan.
+              </p>
+            ) : order.trackingNumber ? (
               <div className="mt-4 flex flex-col justify-between gap-4 rounded-md border border-[#E5E5E5] bg-[#F7F7F7] p-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-xs text-[#666666]">Kurir Ekspedisi</p>
