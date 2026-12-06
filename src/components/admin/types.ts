@@ -23,6 +23,7 @@ export interface AdminProduct {
   images: string[];
   isActive: boolean;
   createdAt?: string;
+  updatedAt?: string;
   skus: AdminProductSku[];
 }
 

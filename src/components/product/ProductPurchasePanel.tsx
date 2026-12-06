@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Minus, Plus, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { Check, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 
 interface ProductPurchasePanelProps {
   quantity: number;
@@ -23,24 +24,15 @@ export function ProductPurchasePanel({
     <div className="space-y-4">
       <div>
         <p className="text-xs font-semibold text-[#111111]">Jumlah</p>
-        <div className="mt-2 inline-flex items-center rounded-md border border-[#E5E5E5]">
-          <button
-            type="button"
-            onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
-            className="p-2 text-[#111111] hover:bg-[#F7F7F7]"
-            aria-label="Kurangi"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <span className="w-11 text-center text-sm font-semibold">{quantity}</span>
-          <button
-            type="button"
-            onClick={() => onQuantityChange(Math.min(Math.max(1, maxStock), quantity + 1))}
-            className="p-2 text-[#111111] hover:bg-[#F7F7F7]"
-            aria-label="Tambah"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
+        <div className="mt-2">
+          <QuantityStepper
+            value={quantity}
+            min={1}
+            max={Math.max(1, maxStock)}
+            disabled={outOfStock}
+            ariaLabel="jumlah produk"
+            onChange={onQuantityChange}
+          />
         </div>
       </div>
 

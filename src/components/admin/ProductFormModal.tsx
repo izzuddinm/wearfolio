@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
-import { digitsOnly } from "@/lib/image-compress";
 import { uploadCompressedImage } from "@/lib/upload-client";
 import { FEATURES } from "@/lib/features";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import {
   MAX_PRODUCT_IMAGES,
   type AdminCategory,
@@ -517,22 +517,23 @@ export function ProductFormModal({
                       placeholder="150.000"
                       className="col-span-3"
                     />
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      required
-                      value={sku.stock}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          skus: prev.skus.map((r, i) =>
-                            i === idx ? { ...r, stock: digitsOnly(e.target.value, 6) } : r
-                          ),
-                        }))
-                      }
-                      placeholder="10"
-                      className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
-                    />
+                    <div className="col-span-2 flex justify-center">
+                      <QuantityStepper
+                        value={Math.max(0, Number(sku.stock) || 0)}
+                        min={0}
+                        max={100000}
+                        size="xs"
+                        ariaLabel={`Stok SKU #${idx + 1}`}
+                        onChange={(nextStock) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            skus: prev.skus.map((r, i) =>
+                              i === idx ? { ...r, stock: String(nextStock) } : r
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
                     <button
                       type="button"
                       disabled={form.skus.length <= 1}

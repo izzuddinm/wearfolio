@@ -38,9 +38,12 @@ export type {
   AdminSettings,
 } from "./admin/types";
 
-// Only lazy-load the ProductFormModal (tabs are imported statically for 0ms instant switching)
+// Only lazy-load heavy modals (tabs are imported statically for 0ms instant switching)
 const ProductFormModal = dynamic(() =>
   import("./admin/ProductFormModal").then((m) => m.ProductFormModal)
+);
+const ProductDetailModal = dynamic(() =>
+  import("./admin/ProductDetailModal").then((m) => m.ProductDetailModal)
 );
 
 const MOBILE_TABS: { id: ActiveTab; label: string }[] = [
@@ -144,6 +147,7 @@ export function AdminDashboardClient({
 
   // Product modal state
   const [productModalOpen, setProductModalOpen] = useState(false);
+  const [detailProduct, setDetailProduct] = useState<AdminProduct | null>(null);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [modalInitialForm, setModalInitialForm] = useState<ProductFormState>({
     spuCode: "",
@@ -523,6 +527,7 @@ export function AdminDashboardClient({
                 onStatusFilterChange={setProductStatusFilter}
                 onStockFilterChange={setProductStockFilter}
                 onToggleActive={handleToggleProductActive}
+                onViewDetail={setDetailProduct}
                 onEdit={openEditProduct}
                 onDelete={handleDeleteProduct}
               />
@@ -568,6 +573,17 @@ export function AdminDashboardClient({
           )}
         </main>
       </div>
+
+      {detailProduct && (
+        <ProductDetailModal
+          product={detailProduct}
+          onClose={() => setDetailProduct(null)}
+          onEdit={(prod) => {
+            setDetailProduct(null);
+            openEditProduct(prod);
+          }}
+        />
+      )}
 
       {productModalOpen && (
         <ProductFormModal

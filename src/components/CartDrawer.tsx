@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { formatRupiah } from "@/lib/format";
+import { QuantityStepper } from "./ui/QuantityStepper";
 
 export function CartDrawer() {
   const { items, isOpen, setIsOpen, updateQuantity, removeItem, totalPrice } = useCart();
@@ -75,29 +76,16 @@ export function CartDrawer() {
                       <span className="text-sm font-semibold text-[#111111]">
                         {formatRupiah(item.price * item.quantity)}
                       </span>
-                      <div className="flex items-center rounded-md border border-[#E5E5E5]">
-                        <button
-                          onClick={() =>
-                            updateQuantity(item.productId, item.size, item.quantity - 1)
-                          }
-                          className="p-1.5 text-[#111111] hover:bg-[#F7F7F7]"
-                          aria-label="Kurangi jumlah"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="w-7 text-center text-xs font-medium">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() =>
-                            updateQuantity(item.productId, item.size, item.quantity + 1)
-                          }
-                          className="p-1.5 text-[#111111] hover:bg-[#F7F7F7]"
-                          aria-label="Tambah jumlah"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      <QuantityStepper
+                        value={item.quantity}
+                        min={1}
+                        max={Math.max(1, item.maxStock)}
+                        size="sm"
+                        ariaLabel={`jumlah ${item.name}`}
+                        onChange={(nextQty) =>
+                          updateQuantity(item.productId, item.size, nextQty)
+                        }
+                      />
                     </div>
                   </div>
                 </li>

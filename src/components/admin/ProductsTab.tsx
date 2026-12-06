@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Search, Trash2 } from "lucide-react";
+import { Eye, Pencil, Search, Trash2 } from "lucide-react";
 import { formatDateShortId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
@@ -22,6 +22,7 @@ interface ProductsTabProps {
   onStatusFilterChange: (val: "ALL" | "ACTIVE" | "DRAFT") => void;
   onStockFilterChange: (val: "ALL" | "IN_STOCK" | "LOW" | "OUT") => void;
   onToggleActive: (product: AdminProduct) => void;
+  onViewDetail: (product: AdminProduct) => void;
   onEdit: (product: AdminProduct) => void;
   onDelete: (product: AdminProduct) => void;
 }
@@ -39,6 +40,7 @@ export function ProductsTab({
   onStatusFilterChange,
   onStockFilterChange,
   onToggleActive,
+  onViewDetail,
   onEdit,
   onDelete,
 }: ProductsTabProps) {
@@ -197,10 +199,17 @@ export function ProductsTab({
                         className="h-11 w-11 rounded-md border border-[#E5E5E5] object-cover"
                       />
                       <div>
-                        <p className="font-semibold text-[#111111]">{product.name}</p>
+                        <button
+                          type="button"
+                          onClick={() => onViewDetail(product)}
+                          className="text-left font-semibold text-[#111111] hover:underline"
+                        >
+                          {product.name}
+                        </button>
                         <p className="text-[11px] text-[#666666]">
                           SPU: {product.spuCode || "-"} • {product.images.length} foto
                           {product.createdAt ? ` • Dibuat ${formatDateShortId(product.createdAt)}` : ""}
+                          {product.updatedAt ? ` • Diubah ${formatDateShortId(product.updatedAt)}` : ""}
                         </p>
                       </div>
                     </div>
@@ -256,6 +265,15 @@ export function ProductsTab({
                   <td className="px-5 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1">
                       <button
+                        type="button"
+                        onClick={() => onViewDetail(product)}
+                        className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        title="Lihat detail produk"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => onEdit(product)}
                         className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
                         title="Edit produk"
