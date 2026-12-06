@@ -127,18 +127,18 @@ export function OrdersTab({
       if (to) params.set("to", to);
 
       const res = await apiRequest<AdminOrder[]>(`/api/orders?${params.toString()}`);
-      if (Array.isArray(res.data)) {
-        setOrders(res.data);
-        setTotalCount(res.paging?.totalCount ?? res.data.length);
-        setTotalPages(Math.max(1, res.paging?.totalPages ?? 1));
-        setSelectedOrder((curr) => {
-          if (curr) {
-            const refreshed = res.data!.find((o) => o.id === curr.id);
-            return refreshed ?? curr;
-          }
-          return res.data![0] ?? null;
-        });
-      }
+      const list = Array.isArray(res.data) ? res.data : [];
+      setOrders(list);
+      setTotalCount(res.paging?.totalCount ?? list.length);
+      setTotalPages(Math.max(1, res.paging?.totalPages ?? 1));
+      setSelectedOrder((curr) => {
+        if (list.length === 0) return null;
+        if (curr) {
+          const refreshed = list.find((o) => o.id === curr.id);
+          if (refreshed) return refreshed;
+        }
+        return list[0] ?? null;
+      });
     } catch (err) {
       onToast(formatApiError(err, "Gagal memuat daftar pesanan."), "error");
     } finally {
