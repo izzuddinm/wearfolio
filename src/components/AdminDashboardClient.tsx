@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { AlertCircle, Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
@@ -154,7 +154,7 @@ export function AdminDashboardClient({
 
   const [settings, setSettings] = useState<AdminSettings>(initialSettings);
 
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
@@ -162,9 +162,11 @@ export function AdminDashboardClient({
   const [pendingDeleteProduct, setPendingDeleteProduct] = useState<AdminProduct | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2800);
+  const showToast = useCallback((msg: string, tone?: "success" | "error") => {
+    const inferredTone: "success" | "error" =
+      tone ?? (/^(gagal|error|tidak dapat|kesalahan)/i.test(msg.trim()) ? "error" : "success");
+    setToast({ message: msg, tone: inferredTone });
+    setTimeout(() => setToast(null), 3200);
   }, []);
 
   // Shared cross-tab navigation filters
@@ -506,8 +508,20 @@ export function AdminDashboardClient({
 
         <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
           {toast && (
-            <div className="mb-5 flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
-              <Check className="h-4 w-4 text-emerald-700" /> {toast}
+            <div
+              role={toast.tone === "error" ? "alert" : "status"}
+              className={`mb-5 flex items-center gap-2 rounded-md border px-4 py-3 text-xs font-semibold ${
+                toast.tone === "error"
+                  ? "border-red-300 bg-red-50 text-red-900"
+                  : "border-emerald-300 bg-emerald-50 text-emerald-900"
+              }`}
+            >
+              {toast.tone === "error" ? (
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+              ) : (
+                <Check className="h-4 w-4 shrink-0 text-emerald-700" />
+              )}
+              <span>{toast.message}</span>
             </div>
           )}
 
