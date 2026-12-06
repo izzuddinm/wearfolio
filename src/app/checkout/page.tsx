@@ -21,6 +21,10 @@ import { useCart } from "@/components/CartProvider";
 import { buildWhatsAppPaymentUrl, formatRupiah } from "@/lib/format";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { sanitizePhoneInput } from "@/lib/image-compress";
+import {
+  composeShippingAddress,
+  RegionAddressField,
+} from "@/components/checkout/RegionAddressField";
 import type { PaymentMethodItem, PaymentMethodType } from "@/modules/settings/settings.service";
 
 interface CreatedOrder {
@@ -61,7 +65,10 @@ export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCart();
   const [customerName, setCustomerName] = useState("");
   const [customerWhatsapp, setCustomerWhatsapp] = useState("");
-  const [shippingAddress, setShippingAddress] = useState("");
+  const [province, setProvince] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [addressDetail, setAddressDetail] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -134,6 +141,20 @@ export default function CheckoutPage() {
       setError("Keranjang belanjamu masih kosong.");
       return;
     }
+    if (!province || !city) {
+      setError("Silakan pilih Provinsi dan Kota / Kabupaten tujuan pengiriman.");
+      return;
+    }
+    const composedAddress = composeShippingAddress({
+      addressDetail,
+      city,
+      province,
+      postalCode,
+    });
+    if (composedAddress.length < 8) {
+      setError("Mohon lengkapi detail alamat pengiriman.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -142,7 +163,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customerName,
           customerWhatsapp,
-          shippingAddress,
+          shippingAddress: composedAddress,
           notes,
           items: items.map((i) => ({
             productId: i.productId,
@@ -411,19 +432,16 @@ export default function CheckoutPage() {
                       className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                      Alamat Pengiriman Lengkap *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      value={shippingAddress}
-                      onChange={(e) => setShippingAddress(e.target.value)}
-                      placeholder="Nama jalan, nomor rumah, RT/RW, kecamatan, kota, kode pos"
-                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
+                  <RegionAddressField
+                    province={province}
+                    city={city}
+                    postalCode={postalCode}
+                    addressDetail={addressDetail}
+                    onProvinceChange={setProvince}
+                    onCityChange={setCity}
+                    onPostalCodeChange={setPostalCode}
+                    onAddressDetailChange={setAddressDetail}
+                  />
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
                       Catatan (Opsional)
@@ -514,11 +532,15 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-medium text-[#666666]">Total Bayar</span>
+                    <span className="text-sm font-medium text-[#666666]">Subtotal Produk</span>
                     <span className="text-lg font-bold text-[#111111]">
                       {formatRupiah(totalPrice)}
                     </span>
                   </div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#666666]">
+                    Belum termasuk ongkos kirim. Ongkir ke alamat tujuan dikonfirmasi Admin via
+                    WhatsApp atau dibayar ke kurir (DFOD).
+                  </p>
                 </div>
               </div>
             </div>
