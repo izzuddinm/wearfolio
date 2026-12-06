@@ -23,7 +23,7 @@ export function Toast({ toast, onClose }: ToastProps) {
     <div
       role={isError ? "alert" : "status"}
       aria-live={isError ? "assertive" : "polite"}
-      className={`fixed right-4 top-4 z-[60] flex max-w-md items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg sm:right-5 sm:top-5 ${
+      className={`fixed left-1/2 top-4 z-[60] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg ${
         isError
           ? "border-red-300 bg-red-50 text-red-900"
           : "border-emerald-300 bg-emerald-50 text-emerald-900"
