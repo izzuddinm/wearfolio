@@ -103,6 +103,14 @@ export default function CheckoutPage() {
     [activeMethods, selectedMethodId]
   );
 
+  const isCheckoutFormValid = useMemo(() => {
+    const validName = customerName.trim().length >= 2;
+    const validPhone = /^(\+62|62|0)[0-9]{8,13}$/.test(customerWhatsapp.trim());
+    const validRegion = Boolean(province && city);
+    const validAddress = addressDetail.trim().length >= 5;
+    return items.length > 0 && validName && validPhone && validRegion && validAddress;
+  }, [items.length, customerName, customerWhatsapp, province, city, addressDetail]);
+
   useEffect(() => {
     try {
       const cached = localStorage.getItem("wearfolio_settings_cache_v1");
@@ -486,8 +494,8 @@ export default function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="mt-6 w-full rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-50"
+                  disabled={submitting || !isCheckoutFormValid}
+                  className="mt-6 w-full rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting
                     ? "Memproses Pesanan..."
