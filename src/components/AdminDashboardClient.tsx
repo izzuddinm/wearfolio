@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { AlertCircle, Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus, X } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
@@ -510,7 +510,7 @@ export function AdminDashboardClient({
           {toast && (
             <div
               role={toast.tone === "error" ? "alert" : "status"}
-              className={`mb-5 flex items-center gap-2 rounded-md border px-4 py-3 text-xs font-semibold ${
+              className={`fixed right-5 top-5 z-50 flex max-w-md items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg ${
                 toast.tone === "error"
                   ? "border-red-300 bg-red-50 text-red-900"
                   : "border-emerald-300 bg-emerald-50 text-emerald-900"
@@ -521,7 +521,15 @@ export function AdminDashboardClient({
               ) : (
                 <Check className="h-4 w-4 shrink-0 text-emerald-700" />
               )}
-              <span>{toast.message}</span>
+              <span className="flex-1">{toast.message}</span>
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                aria-label="Tutup notifikasi"
+                className="rounded p-0.5 opacity-70 transition hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
 
