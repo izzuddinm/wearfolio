@@ -6,6 +6,8 @@ import { Toast } from "@/components/ui/Toast";
 import {
   Building2,
   Check,
+  ChevronRight,
+  Clock,
   Copy,
   ExternalLink,
   MessageCircle,
@@ -186,31 +188,95 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 </div>
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-4 gap-2">
-                {ORDER_TRACKING_STEPS.map((step, idx) => {
-                  const completed = statusMeta.stepIndex >= idx;
-                  const current = statusMeta.stepIndex === idx;
-                  return (
-                    <div key={step.key} className="flex flex-col items-center text-center">
+              <div className="mt-6 rounded-lg border border-[#F0F0F0] bg-[#FAFAFA] px-3 py-5 sm:px-5">
+                <div className="flex items-start">
+                  {ORDER_TRACKING_STEPS.map((step, idx) => {
+                    const isPassed = statusMeta.stepIndex > idx;
+                    const isCurrent = statusMeta.stepIndex === idx;
+                    const isLast = idx === ORDER_TRACKING_STEPS.length - 1;
+                    const isCompletedFinal = isCurrent && step.key === "COMPLETED";
+
+                    const activeCircleClass =
+                      step.key === "PENDING_PAYMENT"
+                        ? "bg-amber-500 text-white ring-4 ring-amber-100"
+                        : step.key === "PROCESSING"
+                        ? "bg-blue-600 text-white ring-4 ring-blue-100"
+                        : step.key === "SHIPPED"
+                        ? "bg-indigo-600 text-white ring-4 ring-indigo-100"
+                        : "bg-emerald-600 text-white ring-4 ring-emerald-100";
+
+                    const activeLabelClass =
+                      step.key === "PENDING_PAYMENT"
+                        ? "font-bold text-amber-700"
+                        : step.key === "PROCESSING"
+                        ? "font-bold text-blue-700"
+                        : step.key === "SHIPPED"
+                        ? "font-bold text-indigo-700"
+                        : "font-bold text-emerald-700";
+
+                    const StepIcon =
+                      step.key === "PENDING_PAYMENT"
+                        ? Clock
+                        : step.key === "PROCESSING"
+                        ? Package
+                        : step.key === "SHIPPED"
+                        ? Truck
+                        : Check;
+
+                    return (
                       <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition ${
-                          completed
-                            ? "bg-[#111111] text-white"
-                            : "border border-[#E5E5E5] bg-[#F7F7F7] text-[#888888]"
-                        } ${current ? "ring-4 ring-neutral-200" : ""}`}
+                        key={step.key}
+                        className={`flex items-start ${isLast ? "shrink-0" : "flex-1"}`}
                       >
-                        {completed ? <Check className="h-4 w-4" /> : idx + 1}
+                        <div className="flex w-16 flex-col items-center text-center sm:w-24">
+                          <div
+                            className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold transition ${
+                              isPassed || isCompletedFinal
+                                ? isCompletedFinal
+                                  ? activeCircleClass
+                                  : "bg-emerald-600 text-white"
+                                : isCurrent
+                                ? activeCircleClass
+                                : "border border-[#DCDCDC] bg-white text-[#999999]"
+                            }`}
+                          >
+                            {isPassed || isCompletedFinal ? (
+                              <Check className="h-4 w-4 stroke-[2.5]" />
+                            ) : (
+                              <StepIcon className="h-4 w-4" />
+                            )}
+                          </div>
+                          <span
+                            className={`mt-2 text-[11px] leading-tight sm:text-xs ${
+                              isCurrent
+                                ? activeLabelClass
+                                : isPassed
+                                ? "font-semibold text-emerald-700"
+                                : "font-medium text-[#888888]"
+                            }`}
+                          >
+                            {step.label}
+                          </span>
+                        </div>
+
+                        {!isLast && (
+                          <div className="mt-[18px] flex flex-1 items-center px-0.5 sm:px-1.5">
+                            <div
+                              className={`h-[2px] flex-1 rounded-full transition-colors ${
+                                isPassed ? "bg-emerald-500" : "bg-[#E2E2E2]"
+                              }`}
+                            />
+                            <ChevronRight
+                              className={`-ml-1 h-4 w-4 shrink-0 ${
+                                isPassed ? "text-emerald-500" : "text-[#CCCCCC]"
+                              }`}
+                            />
+                          </div>
+                        )}
                       </div>
-                      <span
-                        className={`mt-2 text-xs font-medium ${
-                          completed ? "text-[#111111]" : "text-[#888888]"
-                        }`}
-                      >
-                        {step.label}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
