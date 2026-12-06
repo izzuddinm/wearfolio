@@ -54,6 +54,19 @@ export const categoryService = {
     v.throwIfInvalid();
 
     const slug = slugify(name);
+    const conflict = await prisma.category.findFirst({
+      where: {
+        id: { not: id },
+        OR: [{ name: { equals: name, mode: "insensitive" } }, { slug }],
+      },
+    });
+    if (conflict) {
+      throw new BusinessError(
+        "CATEGORY_ALREADY_EXISTS",
+        `Kategori "${name}" sudah digunakan.`,
+        422
+      );
+    }
     const description =
       rawBody.description !== undefined
         ? String(rawBody.description).trim() || null

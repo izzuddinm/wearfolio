@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { clearCategoriesCache } from "@/lib/category-cache";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import type { AdminCategory } from "./types";
 
 interface CategoriesTabProps {
@@ -12,6 +13,11 @@ interface CategoriesTabProps {
   onCategoriesChange: (updater: (prev: AdminCategory[]) => AdminCategory[]) => void;
   onToast: (msg: string) => void;
 }
+
+type CategoryApiResponse = AdminCategory & {
+  description?: string | null;
+  _count?: { products?: number };
+};
 
 export function CategoriesTab({
   categories,
@@ -21,56 +27,98 @@ export function CategoriesTab({
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [catName, setCatName] = useState("");
   const [catDesc, setCatDesc] = useState("");
-  const [catSort, setCatSort] = useState("0");
+  const [catSort, setCatSort] = useState(0);
   const [savingCat, setSavingCat] = useState(false);
   const [pendingDeleteCat, setPendingDeleteCat] = useState<AdminCategory | null>(null);
   const [deletingCat, setDeletingCat] = useState(false);
 
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+
   const editingCat = editingCatId ? categories.find((c) => c.id === editingCatId) ?? null : null;
+  const safeName = (catName ?? "").trim();
+  const safeDesc = (catDesc ?? "").trim();
+
   const hasCatChanges = editingCat
-    ? catName.trim() !== editingCat.name ||
-      catDesc.trim() !== editingCat.description ||
-      (Number(catSort) || 0) !== editingCat.sortOrder
-    : Boolean(catName.trim());
+    ? safeName !== editingCat.name ||
+      safeDesc !== (editingCat.description ?? "") ||
+      catSort !== (editingCat.sortOrder ?? 0)
+    : Boolean(safeName);
 
   const resetForm = () => {
     setEditingCatId(null);
     setCatName("");
     setCatDesc("");
-    setCatSort("0");
+    setCatSort(0);
+  };
+
+  const startEdit = (cat: AdminCategory) => {
+    setEditingCatId(cat.id);
+    setCatName(cat.name ?? "");
+    setCatDesc(cat.description ?? "");
+    setCatSort(Number(cat.sortOrder) || 0);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setTimeout(() => nameInputRef.current?.focus(), 60);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!catName.trim()) return;
+    if (!safeName) return;
     setSavingCat(true);
     try {
       const payload = {
-        name: catName.trim(),
-        description: catDesc.trim(),
-        sortOrder: Number(catSort) || 0,
+        name: safeName,
+        description: safeDesc,
+        sortOrder: catSort,
       };
       if (editingCatId) {
-        const res = await apiRequest<AdminCategory>(`/api/categories/${editingCatId}`, {
+        const res = await apiRequest<CategoryApiResponse>(`/api/categories/${editingCatId}`, {
           method: "PATCH",
           body: JSON.stringify(payload),
         });
         if (res.data) {
+          const updated = res.data;
           onCategoriesChange((prev) =>
-            prev.map((c) => (c.id === editingCatId ? { ...c, ...res.data! } : c))
+            prev
+              .map((c) =>
+                c.id === editingCatId
+                  ? {
+                      id: updated.id,
+                      name: updated.name,
+                      slug: updated.slug,
+                      description: updated.description || "",
+                      sortOrder: updated.sortOrder ?? 0,
+                      productCount: updated._count?.products ?? c.productCount,
+                    }
+                  : c
+              )
+              .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
           );
           clearCategoriesCache();
-          onToast("Kategori diperbarui.");
+          onToast("Kategori berhasil diperbarui.");
         }
       } else {
-        const res = await apiRequest<AdminCategory>("/api/categories", {
+        const res = await apiRequest<CategoryApiResponse>("/api/categories", {
           method: "POST",
           body: JSON.stringify(payload),
         });
         if (res.data) {
-          onCategoriesChange((prev) => [...prev, { ...res.data!, productCount: 0 }]);
+          const created = res.data;
+          onCategoriesChange((prev) =>
+            [
+              ...prev,
+              {
+                id: created.id,
+                name: created.name,
+                slug: created.slug,
+                description: created.description || "",
+                sortOrder: created.sortOrder ?? 0,
+                productCount: created._count?.products ?? 0,
+              },
+            ].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+          );
           clearCategoriesCache();
-          onToast("Kategori baru ditambahkan.");
+          onToast("Kategori baru berhasil ditambahkan.");
         }
       }
       resetForm();
@@ -92,6 +140,7 @@ export function CategoriesTab({
     try {
       await apiRequest(`/api/categories/${cat.id}`, { method: "DELETE" });
       onCategoriesChange((prev) => prev.filter((c) => c.id !== cat.id));
+      if (editingCatId === cat.id) resetForm();
       clearCategoriesCache();
       onToast("Kategori dihapus.");
       setPendingDeleteCat(null);
@@ -105,12 +154,22 @@ export function CategoriesTab({
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <form
+        ref={formRef}
         onSubmit={handleSave}
-        className="h-fit rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-5"
+        className={`h-fit rounded-lg border bg-white p-6 transition lg:col-span-5 ${
+          editingCatId ? "border-[#111111]" : "border-[#E5E5E5]"
+        }`}
       >
-        <h2 className="text-base font-bold text-[#111111]">
-          {editingCatId ? "Edit Kategori" : "Tambah Kategori Baru"}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-[#111111]">
+            {editingCatId ? "Edit Kategori" : "Tambah Kategori Baru"}
+          </h2>
+          {editingCatId && (
+            <span className="rounded bg-[#111111] px-2 py-0.5 text-[10px] font-semibold text-white">
+              Mode Edit
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 text-xs text-[#666666]">
           Kategori langsung muncul di filter halaman depan dan pilihan produk.
         </p>
@@ -121,6 +180,7 @@ export function CategoriesTab({
               Nama Kategori *
             </label>
             <input
+              ref={nameInputRef}
               type="text"
               required
               value={catName}
@@ -145,11 +205,13 @@ export function CategoriesTab({
             <label className="mb-1 block text-xs font-semibold text-[#333333]">
               Urutan Tampil
             </label>
-            <input
-              type="number"
+            <QuantityStepper
               value={catSort}
-              onChange={(e) => setCatSort(e.target.value)}
-              className="w-28 rounded-md border border-[#E5E5E5] px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
+              min={0}
+              max={999}
+              size="sm"
+              ariaLabel="Urutan tampil kategori"
+              onChange={setCatSort}
             />
           </div>
         </div>
@@ -180,44 +242,59 @@ export function CategoriesTab({
             <tr>
               <th className="px-5 py-3.5">Kategori</th>
               <th className="px-5 py-3.5">Slug</th>
+              <th className="px-5 py-3.5">Urutan</th>
               <th className="px-5 py-3.5">Produk</th>
               <th className="px-5 py-3.5 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F0F0F0]">
-            {categories.map((cat) => (
-              <tr key={cat.id} className="hover:bg-[#FAFAFA]">
-                <td className="px-5 py-3.5">
-                  <p className="font-semibold text-[#111111]">{cat.name}</p>
-                  {cat.description && <p className="text-xs text-[#666666]">{cat.description}</p>}
-                </td>
-                <td className="px-5 py-3.5 text-xs text-[#666666]">{cat.slug}</td>
-                <td className="px-5 py-3.5 text-xs font-semibold text-[#111111]">
-                  {cat.productCount}
-                </td>
-                <td className="px-5 py-3.5 text-right">
-                  <div className="inline-flex items-center gap-1">
-                    <button
-                      onClick={() => {
-                        setEditingCatId(cat.id);
-                        setCatName(cat.name);
-                        setCatDesc(cat.description);
-                        setCatSort(String(cat.sortOrder));
-                      }}
-                      className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(cat)}
-                      className="rounded-md p-2 text-[#666666] hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {categories.map((cat) => {
+              const isEditing = editingCatId === cat.id;
+              return (
+                <tr
+                  key={cat.id}
+                  className={isEditing ? "bg-[#F4F4F4]" : "hover:bg-[#FAFAFA]"}
+                >
+                  <td className="px-5 py-3.5">
+                    <p className="font-semibold text-[#111111]">{cat.name}</p>
+                    {cat.description && (
+                      <p className="text-xs text-[#666666]">{cat.description}</p>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5 text-xs text-[#666666]">{cat.slug}</td>
+                  <td className="px-5 py-3.5 text-xs text-[#666666]">{cat.sortOrder}</td>
+                  <td className="px-5 py-3.5 text-xs font-semibold text-[#111111]">
+                    {cat.productCount}
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(cat)}
+                        title="Edit kategori"
+                        aria-label={`Edit kategori ${cat.name}`}
+                        className={`rounded-md p-2 transition ${
+                          isEditing
+                            ? "bg-[#111111] text-white"
+                            : "text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        }`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(cat)}
+                        title="Hapus kategori"
+                        aria-label={`Hapus kategori ${cat.name}`}
+                        className="rounded-md p-2 text-[#666666] hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
