@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { digitsOnly } from "@/lib/image-compress";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 
 export interface IndonesiaRegion {
   province: string;
@@ -84,6 +85,8 @@ export function RegionAddressField({
     };
   }, []);
 
+  const provinceNames = useMemo(() => regions.map((r) => r.province), [regions]);
+
   const citiesForProvince = useMemo(() => {
     if (!province) return [];
     return regions.find((r) => r.province === province)?.cities ?? [];
@@ -94,47 +97,33 @@ export function RegionAddressField({
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#333333]">Provinsi *</label>
-          <select
-            required
-            disabled={loading}
+          <SearchableSelect
             value={province}
-            onChange={(e) => {
-              onProvinceChange(e.target.value);
+            options={provinceNames}
+            disabled={loading}
+            placeholder={loading ? "Memuat daftar provinsi..." : "Pilih Provinsi"}
+            searchPlaceholder="Cari provinsi (mis. Jawa Barat, DKI)..."
+            emptyMessage="Provinsi tidak ditemukan."
+            onChange={(val) => {
+              onProvinceChange(val);
               onCityChange("");
             }}
-            className="w-full rounded-md border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-sm text-[#111111] focus:border-[#111111] focus:outline-none disabled:bg-[#F7F7F7] disabled:text-[#888888]"
-          >
-            <option value="">
-              {loading ? "Memuat daftar provinsi..." : "Pilih Provinsi"}
-            </option>
-            {regions.map((r) => (
-              <option key={r.province} value={r.province}>
-                {r.province}
-              </option>
-            ))}
-          </select>
+          />
         </div>
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
             Kota / Kabupaten *
           </label>
-          <select
-            required
-            disabled={!province || citiesForProvince.length === 0}
+          <SearchableSelect
             value={city}
-            onChange={(e) => onCityChange(e.target.value)}
-            className="w-full rounded-md border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-sm text-[#111111] focus:border-[#111111] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F7F7F7] disabled:text-[#888888]"
-          >
-            <option value="">
-              {province ? "Pilih Kota / Kabupaten" : "Pilih provinsi dahulu"}
-            </option>
-            {citiesForProvince.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            options={citiesForProvince}
+            disabled={!province || citiesForProvince.length === 0}
+            placeholder={province ? "Pilih Kota / Kabupaten" : "Pilih provinsi dahulu"}
+            searchPlaceholder="Cari kota atau kabupaten..."
+            emptyMessage="Kota / Kabupaten tidak ditemukan."
+            onChange={onCityChange}
+          />
         </div>
       </div>
 
