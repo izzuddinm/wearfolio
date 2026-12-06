@@ -216,8 +216,8 @@ export function ProductFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-lg bg-white p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
           <h2 className="text-base font-bold text-[#111111]">
             {editingProductId ? "Edit Produk (SPU & SKU)" : "Tambah Produk Baru (SPU & SKU)"}

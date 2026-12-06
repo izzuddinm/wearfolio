@@ -88,6 +88,7 @@ export function AdminDashboardClient({
   adminEmail,
   initialKpis,
   initialRecentOrders,
+  initialTotalOrders,
   initialLowStockProducts,
   initialCategoryCount,
   initialSettings,
@@ -96,6 +97,7 @@ export function AdminDashboardClient({
   adminEmail: string;
   initialKpis: AdminKpis;
   initialRecentOrders: AdminOrder[];
+  initialTotalOrders: number;
   initialLowStockProducts: AdminProduct[];
   initialCategoryCount: number;
   initialSettings: AdminSettings;
@@ -112,6 +114,11 @@ export function AdminDashboardClient({
   const [loadingProducts, setLoadingProducts] = useState(false);
 
   const [recentOrders, setRecentOrders] = useState<AdminOrder[]>(initialRecentOrders);
+  const [prefetchedOrders, setPrefetchedOrders] = useState<{
+    items: AdminOrder[];
+    totalCount: number;
+    totalPages: number;
+  } | null>(null);
   const [overviewStats, setOverviewStats] = useState<{
     newOrders: number;
     toShip: number;
@@ -122,6 +129,24 @@ export function AdminDashboardClient({
     revenue: initialKpis.revenue,
   });
   const [loadingOverview, setLoadingOverview] = useState(false);
+
+  // Silent background prefetch of page 1 orders so opening "Pesanan & Resi" is instant
+  useEffect(() => {
+    let active = true;
+    apiRequest<AdminOrder[]>("/api/orders?page=1&pageSize=10")
+      .then((res) => {
+        if (!active || !Array.isArray(res.data)) return;
+        setPrefetchedOrders({
+          items: res.data,
+          totalCount: res.paging?.totalCount ?? initialTotalOrders,
+          totalPages: Math.max(1, res.paging?.totalPages ?? Math.ceil(initialTotalOrders / 10)),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialTotalOrders]);
 
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
@@ -547,7 +572,8 @@ export function AdminDashboardClient({
 
           {activeTab === "orders" && (
             <OrdersTab
-              initialOrders={recentOrders}
+              prefetchedPage1={prefetchedOrders}
+              initialTotalOrders={initialTotalOrders}
               products={products}
               initialSelectedOrder={selectedOrderForTab}
               statusFilter={orderStatusFilter}
@@ -555,6 +581,14 @@ export function AdminDashboardClient({
               onOrderUpdated={(updated) => {
                 setRecentOrders((prev) =>
                   prev.map((o) => (o.id === updated.id ? updated : o))
+                );
+                setPrefetchedOrders((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        items: prev.items.map((o) => (o.id === updated.id ? updated : o)),
+                      }
+                    : prev
                 );
                 fetchOverview(dashboardDateRange);
               }}

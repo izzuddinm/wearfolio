@@ -25,7 +25,12 @@ import type { AdminOrder, AdminProduct } from "./types";
 const PAGE_SIZE = 10;
 
 interface OrdersTabProps {
-  initialOrders: AdminOrder[];
+  prefetchedPage1: {
+    items: AdminOrder[];
+    totalCount: number;
+    totalPages: number;
+  } | null;
+  initialTotalOrders: number;
   products: AdminProduct[];
   initialSelectedOrder: AdminOrder | null;
   statusFilter: string;
@@ -37,7 +42,8 @@ interface OrdersTabProps {
 }
 
 export function OrdersTab({
-  initialOrders,
+  prefetchedPage1,
+  initialTotalOrders,
   products,
   initialSelectedOrder,
   statusFilter,
@@ -47,10 +53,21 @@ export function OrdersTab({
   onJumpToProduct,
   onToast,
 }: OrdersTabProps) {
-  const [orders, setOrders] = useState<AdminOrder[]>(initialOrders);
-  const [totalCount, setTotalCount] = useState<number>(initialOrders.length);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [loadingList, setLoadingList] = useState(true);
+  const isDefaultFilter = statusFilter === "ALL";
+  const hasWarmCache = Boolean(prefetchedPage1 && isDefaultFilter);
+
+  const [orders, setOrders] = useState<AdminOrder[]>(
+    hasWarmCache ? prefetchedPage1!.items : []
+  );
+  const [totalCount, setTotalCount] = useState<number>(
+    hasWarmCache ? prefetchedPage1!.totalCount : initialTotalOrders
+  );
+  const [totalPages, setTotalPages] = useState<number>(
+    hasWarmCache
+      ? prefetchedPage1!.totalPages
+      : Math.max(1, Math.ceil(initialTotalOrders / PAGE_SIZE))
+  );
+  const [loadingList, setLoadingList] = useState(!hasWarmCache);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -59,7 +76,7 @@ export function OrdersTab({
   const [page, setPage] = useState(1);
 
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(
-    initialSelectedOrder ?? initialOrders[0] ?? null
+    initialSelectedOrder ?? prefetchedPage1?.items[0] ?? null
   );
 
   // Sync if user clicked a specific recent order from Beranda
@@ -78,6 +95,23 @@ export function OrdersTab({
   }, [search]);
 
   const fetchOrdersPage = useCallback(async () => {
+    // Use already-prefetched page 1 immediately without redundant round-trip
+    if (
+      prefetchedPage1 &&
+      page === 1 &&
+      !debouncedSearch &&
+      statusFilter === "ALL" &&
+      stockFilter === "ALL" &&
+      dateRange.preset === "ALL"
+    ) {
+      setOrders(prefetchedPage1.items);
+      setTotalCount(prefetchedPage1.totalCount);
+      setTotalPages(prefetchedPage1.totalPages);
+      setLoadingList(false);
+      setSelectedOrder((curr) => curr ?? prefetchedPage1.items[0] ?? null);
+      return;
+    }
+
     setLoadingList(true);
     try {
       const params = new URLSearchParams({
@@ -109,7 +143,7 @@ export function OrdersTab({
     } finally {
       setLoadingList(false);
     }
-  }, [page, debouncedSearch, statusFilter, stockFilter, dateRange, onToast]);
+  }, [prefetchedPage1, page, debouncedSearch, statusFilter, stockFilter, dateRange, onToast]);
 
   useEffect(() => {
     fetchOrdersPage();

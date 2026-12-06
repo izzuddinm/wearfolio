@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, ExternalLink, Pencil, X } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
@@ -17,6 +17,15 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
   const [copiedLink, setCopiedLink] = useState(false);
   const publicPath = `/products/${product.slug}`;
 
+  // Lock background page scroll while modal is open for smooth 60fps scrolling
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
   const handleCopyLink = () => {
     const fullUrl =
       typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : publicPath;
@@ -29,9 +38,9 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-2xl">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-lg bg-white p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
           <div>
             <h2 className="text-base font-bold text-[#111111]">Detail Produk (Hanya Baca)</h2>
@@ -168,6 +177,8 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
                   <img
                     src={url}
                     alt={`${product.name} ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                   {idx === 0 && (
