@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
+import { Toast } from "@/components/ui/Toast";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("admin@wearfolio.id");
@@ -74,11 +75,10 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        {error && (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-            {error}
-          </div>
-        )}
+        <Toast
+          toast={error ? { message: error, tone: "error" } : null}
+          onClose={() => setError("")}
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

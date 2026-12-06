@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus, X } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { AdminSidebar } from "./admin/AdminSidebar";
 import { ConfirmModal } from "./ui/ConfirmModal";
+import { Toast, type ToastState, type ToastTone } from "./ui/Toast";
 import {
   DEFAULT_DATE_RANGE,
   resolveDateRangeBounds,
@@ -154,7 +155,8 @@ export function AdminDashboardClient({
 
   const [settings, setSettings] = useState<AdminSettings>(initialSettings);
 
-  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
@@ -162,11 +164,12 @@ export function AdminDashboardClient({
   const [pendingDeleteProduct, setPendingDeleteProduct] = useState<AdminProduct | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
 
-  const showToast = useCallback((msg: string, tone?: "success" | "error") => {
-    const inferredTone: "success" | "error" =
+  const showToast = useCallback((msg: string, tone?: ToastTone) => {
+    const inferredTone: ToastTone =
       tone ?? (/^(gagal|error|tidak dapat|kesalahan)/i.test(msg.trim()) ? "error" : "success");
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message: msg, tone: inferredTone });
-    setTimeout(() => setToast(null), 3200);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
   // Shared cross-tab navigation filters
@@ -208,7 +211,7 @@ export function AdminDashboardClient({
         setProductsLoaded(true);
       }
     } catch (err) {
-      showToast(formatApiError(err, "Gagal memuat daftar produk."));
+      showToast(formatApiError(err, "Gagal memuat daftar produk."), "error");
     } finally {
       setLoadingProducts(false);
     }
@@ -238,7 +241,7 @@ export function AdminDashboardClient({
           setRecentOrders(res.data.recentOrders);
         }
       } catch (err) {
-        showToast(formatApiError(err, "Gagal memuat ringkasan pesanan."));
+        showToast(formatApiError(err, "Gagal memuat ringkasan pesanan."), "error");
       } finally {
         setLoadingOverview(false);
       }
@@ -267,7 +270,7 @@ export function AdminDashboardClient({
         setCategoriesLoaded(true);
       }
     } catch (err) {
-      showToast(formatApiError(err, "Gagal memuat daftar kategori."));
+      showToast(formatApiError(err, "Gagal memuat daftar kategori."), "error");
     } finally {
       setLoadingCategories(false);
     }
@@ -334,7 +337,7 @@ export function AdminDashboardClient({
       }
       setPendingToggleProduct(null);
     } catch (err) {
-      showToast(formatApiError(err, "Gagal mengubah status produk."));
+      showToast(formatApiError(err, "Gagal mengubah status produk."), "error");
     } finally {
       setTogglingProductId(null);
     }
@@ -410,7 +413,7 @@ export function AdminDashboardClient({
       showToast(`Produk "${product.name}" berhasil dihapus.`);
       setPendingDeleteProduct(null);
     } catch (err) {
-      showToast(formatApiError(err, "Gagal menghapus produk."));
+      showToast(formatApiError(err, "Gagal menghapus produk."), "error");
     } finally {
       setDeletingProduct(false);
     }
@@ -507,31 +510,7 @@ export function AdminDashboardClient({
         </div>
 
         <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
-          {toast && (
-            <div
-              role={toast.tone === "error" ? "alert" : "status"}
-              className={`fixed right-5 top-5 z-50 flex max-w-md items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg ${
-                toast.tone === "error"
-                  ? "border-red-300 bg-red-50 text-red-900"
-                  : "border-emerald-300 bg-emerald-50 text-emerald-900"
-              }`}
-            >
-              {toast.tone === "error" ? (
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-              ) : (
-                <Check className="h-4 w-4 shrink-0 text-emerald-700" />
-              )}
-              <span className="flex-1">{toast.message}</span>
-              <button
-                type="button"
-                onClick={() => setToast(null)}
-                aria-label="Tutup notifikasi"
-                className="rounded p-0.5 opacity-70 transition hover:opacity-100"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
+          <Toast toast={toast} onClose={() => setToast(null)} />
 
           {activeTab === "dashboard" && (
             <DashboardOverviewTab

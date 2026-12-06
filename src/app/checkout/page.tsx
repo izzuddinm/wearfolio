@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Toast } from "@/components/ui/Toast";
 import {
   ArrowLeft,
   Building2,
@@ -403,11 +404,10 @@ export default function CheckoutPage() {
                   status pesanan.
                 </p>
 
-                {error && (
-                  <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-                    {error}
-                  </div>
-                )}
+                <Toast
+                  toast={error ? { message: error, tone: "error" } : null}
+                  onClose={() => setError("")}
+                />
 
                 <div className="mt-5 space-y-4">
                   <div>

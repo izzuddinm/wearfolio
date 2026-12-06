@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Toast } from "@/components/ui/Toast";
 import {
   Building2,
   Check,
@@ -146,11 +147,10 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
           </button>
         </form>
 
-        {error && (
-          <div className="mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-            {error}
-          </div>
-        )}
+        <Toast
+          toast={error ? { message: error, tone: "error" } : null}
+          onClose={() => setError("")}
+        />
       </div>
 
       {order && statusMeta && (

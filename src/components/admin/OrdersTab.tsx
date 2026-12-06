@@ -38,7 +38,7 @@ interface OrdersTabProps {
   onOrderUpdated: (order: AdminOrder) => void;
   onProductsChange: (updater: (prev: AdminProduct[]) => AdminProduct[]) => void;
   onJumpToProduct: (productId: string | null) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: "success" | "error") => void;
 }
 
 export function OrdersTab({
@@ -139,7 +139,7 @@ export function OrdersTab({
         });
       }
     } catch (err) {
-      onToast(formatApiError(err, "Gagal memuat daftar pesanan."));
+      onToast(formatApiError(err, "Gagal memuat daftar pesanan."), "error");
     } finally {
       setLoadingList(false);
     }

@@ -11,7 +11,7 @@ import type { AdminCategory } from "./types";
 interface CategoriesTabProps {
   categories: AdminCategory[];
   onCategoriesChange: (updater: (prev: AdminCategory[]) => AdminCategory[]) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: "success" | "error") => void;
 }
 
 type CategoryApiResponse = AdminCategory & {
@@ -123,7 +123,7 @@ export function CategoriesTab({
       }
       resetForm();
     } catch (err) {
-      onToast(formatApiError(err, "Gagal menyimpan kategori."));
+      onToast(formatApiError(err, "Gagal menyimpan kategori."), "error");
     } finally {
       setSavingCat(false);
     }
@@ -145,7 +145,7 @@ export function CategoriesTab({
       onToast("Kategori dihapus.");
       setPendingDeleteCat(null);
     } catch (err) {
-      onToast(formatApiError(err, "Gagal menghapus kategori."));
+      onToast(formatApiError(err, "Gagal menghapus kategori."), "error");
     } finally {
       setDeletingCat(false);
     }
