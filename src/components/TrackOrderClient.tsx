@@ -196,12 +196,10 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 {/* Clean continuous horizontal progress rail */}
                 <div
                   aria-hidden="true"
-                  className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[2px] bg-[#E5E5E5]"
+                  className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[3px] rounded-full bg-[#EAEAEA]"
                 >
                   <div
-                    className={`h-full transition-all duration-300 ${
-                      order.status === "COMPLETED" ? "bg-emerald-600" : "bg-[#111111]"
-                    }`}
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
                     style={{
                       width: `${(Math.max(0, statusMeta.stepIndex) / (ORDER_TRACKING_STEPS.length - 1)) * 100}%`,
                     }}
@@ -220,7 +218,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                         : isCurrent && step.key === "PENDING_PAYMENT"
                         ? "bg-amber-500 text-white ring-4 ring-amber-100"
                         : isCurrent
-                        ? "bg-[#111111] text-white ring-4 ring-neutral-200"
+                        ? "bg-emerald-600 text-white ring-4 ring-emerald-100"
                         : "border border-[#D4D4D4] bg-white text-[#999999]";
 
                     const labelClass =
@@ -229,7 +227,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                         : isCurrent && step.key === "PENDING_PAYMENT"
                         ? "font-semibold text-amber-700"
                         : isCurrent
-                        ? "font-semibold text-[#111111]"
+                        ? "font-semibold text-emerald-700"
                         : "font-medium text-[#888888]";
 
                     return (
@@ -281,15 +279,19 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 <button
                   type="button"
                   onClick={() => handleCopyResi(order.trackingNumber!)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-semibold transition ${
+                    copiedResi
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                      : "border-[#D4D4D4] bg-white text-[#111111] hover:border-[#111111] hover:bg-[#FAFAFA]"
+                  }`}
                 >
                   {copiedResi ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Resi Disalin
+                      <Check className="h-3.5 w-3.5 text-emerald-600" /> Resi Disalin
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" /> Salin Resi
+                      <Copy className="h-3.5 w-3.5 text-[#555555]" /> Salin Resi
                     </>
                   )}
                 </button>
