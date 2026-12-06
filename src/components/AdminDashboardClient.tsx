@@ -11,7 +11,7 @@ import { AdminSidebar } from "./admin/AdminSidebar";
 import { ConfirmModal } from "./ui/ConfirmModal";
 import {
   DEFAULT_DATE_RANGE,
-  matchesDateRange,
+  resolveDateRangeBounds,
   type DateRangeValue,
 } from "./ui/DateRangeFilter";
 import { DashboardOverviewTab } from "./admin/DashboardOverviewTab";
@@ -111,9 +111,17 @@ export function AdminDashboardClient({
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(false);
 
-  const [orders, setOrders] = useState<AdminOrder[]>(initialRecentOrders);
-  const [ordersLoaded, setOrdersLoaded] = useState(false);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [recentOrders, setRecentOrders] = useState<AdminOrder[]>(initialRecentOrders);
+  const [overviewStats, setOverviewStats] = useState<{
+    newOrders: number;
+    toShip: number;
+    revenue: number;
+  }>({
+    newOrders: initialKpis.newOrders,
+    toShip: initialKpis.toShip,
+    revenue: initialKpis.revenue,
+  });
+  const [loadingOverview, setLoadingOverview] = useState(false);
 
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
@@ -141,7 +149,9 @@ export function AdminDashboardClient({
   const [productStockFilter, setProductStockFilter] = useState<"ALL" | "IN_STOCK" | "LOW" | "OUT">(
     "ALL"
   );
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(initialRecentOrders[0]?.id ?? "");
+  const [selectedOrderForTab, setSelectedOrderForTab] = useState<AdminOrder | null>(
+    initialRecentOrders[0] ?? null
+  );
   const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
   const [dashboardDateRange, setDashboardDateRange] = useState<DateRangeValue>(DEFAULT_DATE_RANGE);
 
@@ -177,22 +187,37 @@ export function AdminDashboardClient({
     }
   }, [productsLoaded, loadingProducts, showToast]);
 
-  const ensureOrdersLoaded = useCallback(async () => {
-    if (ordersLoaded || loadingOrders) return;
-    setLoadingOrders(true);
-    try {
-      const res = await apiRequest<AdminOrder[]>("/api/orders?page=1&pageSize=500");
-      if (Array.isArray(res.data)) {
-        setOrders(res.data);
-        setOrdersLoaded(true);
-        setSelectedOrderId((curr) => curr || res.data![0]?.id || "");
+  const fetchOverview = useCallback(
+    async (range: DateRangeValue) => {
+      setLoadingOverview(true);
+      try {
+        const params = new URLSearchParams();
+        const { from, to } = resolveDateRangeBounds(range);
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
+        const qs = params.toString();
+        const res = await apiRequest<{
+          newOrders: number;
+          toShip: number;
+          revenue: number;
+          recentOrders: AdminOrder[];
+        }>(`/api/admin/overview${qs ? `?${qs}` : ""}`);
+        if (res.data) {
+          setOverviewStats({
+            newOrders: res.data.newOrders,
+            toShip: res.data.toShip,
+            revenue: res.data.revenue,
+          });
+          setRecentOrders(res.data.recentOrders);
+        }
+      } catch (err) {
+        showToast(formatApiError(err, "Gagal memuat ringkasan pesanan."));
+      } finally {
+        setLoadingOverview(false);
       }
-    } catch (err) {
-      showToast(formatApiError(err, "Gagal memuat daftar pesanan."));
-    } finally {
-      setLoadingOrders(false);
-    }
-  }, [ordersLoaded, loadingOrders, showToast]);
+    },
+    [showToast]
+  );
 
   const ensureCategoriesLoaded = useCallback(async () => {
     if (!FEATURES.categories || categoriesLoaded || loadingCategories) return;
@@ -226,43 +251,20 @@ export function AdminDashboardClient({
     if (activeTab === "products") {
       ensureProductsLoaded();
       if (FEATURES.categories) ensureCategoriesLoaded();
-    } else if (activeTab === "orders") {
-      ensureOrdersLoaded();
     } else if (activeTab === "categories" && FEATURES.categories) {
       ensureCategoriesLoaded();
     }
-  }, [activeTab, ensureProductsLoaded, ensureOrdersLoaded, ensureCategoriesLoaded]);
+  }, [activeTab, ensureProductsLoaded, ensureCategoriesLoaded]);
 
-  const filteredDashboardOrders = useMemo(() => {
-    if (dashboardDateRange.preset === "ALL") return orders;
-    return orders.filter((o) => matchesDateRange(o.createdAt, dashboardDateRange));
-  }, [orders, dashboardDateRange]);
-
-  const kpis = useMemo<AdminKpis>(() => {
-    const totalProducts = productsLoaded ? products.length : initialKpis.totalProducts;
-    if (ordersLoaded || dashboardDateRange.preset !== "ALL") {
-      const list = filteredDashboardOrders;
-      const newOrders = list.filter((o) => o.status === "PENDING_PAYMENT").length;
-      const toShip = list.filter((o) => o.status === "PROCESSING").length;
-      const revenue = list
-        .filter((o) => o.status !== "CANCELLED")
-        .reduce((sum, o) => sum + o.totalAmount, 0);
-      return { totalProducts, newOrders, toShip, revenue };
-    }
-    return {
-      totalProducts,
-      newOrders: initialKpis.newOrders,
-      toShip: initialKpis.toShip,
-      revenue: initialKpis.revenue,
-    };
-  }, [
-    productsLoaded,
-    products.length,
-    ordersLoaded,
-    dashboardDateRange.preset,
-    filteredDashboardOrders,
-    initialKpis,
-  ]);
+  const kpis = useMemo<AdminKpis>(
+    () => ({
+      totalProducts: productsLoaded ? products.length : initialKpis.totalProducts,
+      newOrders: overviewStats.newOrders,
+      toShip: overviewStats.toShip,
+      revenue: overviewStats.revenue,
+    }),
+    [productsLoaded, products.length, initialKpis.totalProducts, overviewStats]
+  );
 
   const handleLogout = () => {
     setLogoutModalOpen(true);
@@ -487,15 +489,13 @@ export function AdminDashboardClient({
           {activeTab === "dashboard" && (
             <DashboardOverviewTab
               kpis={kpis}
-              orders={filteredDashboardOrders}
+              orders={recentOrders}
               products={products}
               dateRange={dashboardDateRange}
-              loadingDateRange={loadingOrders && dashboardDateRange.preset !== "ALL"}
+              loadingDateRange={loadingOverview}
               onDateRangeChange={(next) => {
                 setDashboardDateRange(next);
-                if (next.preset !== "ALL") {
-                  ensureOrdersLoaded();
-                }
+                fetchOverview(next);
               }}
               onGoToProducts={(stockFilter = "ALL") => {
                 setProductStockFilter(stockFilter);
@@ -503,7 +503,7 @@ export function AdminDashboardClient({
               }}
               onGoToOrders={(statusFilter = "ALL", order) => {
                 setOrderStatusFilter(statusFilter);
-                if (order) setSelectedOrderId(order.id);
+                if (order) setSelectedOrderForTab(order);
                 setActiveTab("orders");
               }}
               onEditProduct={openEditProduct}
@@ -545,24 +545,24 @@ export function AdminDashboardClient({
               />
             ))}
 
-          {activeTab === "orders" &&
-            (loadingOrders && !ordersLoaded ? (
-              <TabLoadingSkeleton />
-            ) : (
-              <OrdersTab
-                key={selectedOrderId}
-                orders={orders}
-                products={products}
-                selectedOrderId={selectedOrderId}
-                statusFilter={orderStatusFilter}
-                onStatusFilterChange={setOrderStatusFilter}
-                onSelectOrder={(order) => setSelectedOrderId(order.id)}
-                onOrdersChange={setOrders}
-                onProductsChange={setProducts}
-                onJumpToProduct={handleJumpToProduct}
-                onToast={showToast}
-              />
-            ))}
+          {activeTab === "orders" && (
+            <OrdersTab
+              initialOrders={recentOrders}
+              products={products}
+              initialSelectedOrder={selectedOrderForTab}
+              statusFilter={orderStatusFilter}
+              onStatusFilterChange={setOrderStatusFilter}
+              onOrderUpdated={(updated) => {
+                setRecentOrders((prev) =>
+                  prev.map((o) => (o.id === updated.id ? updated : o))
+                );
+                fetchOverview(dashboardDateRange);
+              }}
+              onProductsChange={setProducts}
+              onJumpToProduct={handleJumpToProduct}
+              onToast={showToast}
+            />
+          )}
 
           {activeTab === "settings" && (
             <SettingsTab

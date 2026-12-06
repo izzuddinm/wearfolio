@@ -76,6 +76,24 @@ export function matchesDateRange(isoDate: string | undefined, range: DateRangeVa
   return true;
 }
 
+export function resolveDateRangeBounds(range: DateRangeValue): { from?: string; to?: string } {
+  if (range.preset === "ALL") return {};
+  const todayKey = toWibDateKey(new Date());
+  if (range.preset === "TODAY") {
+    return { from: todayKey, to: todayKey };
+  }
+  if (range.preset === "7D") {
+    return { from: addDaysToKey(todayKey, -6), to: todayKey };
+  }
+  if (range.preset === "MONTH") {
+    return { from: `${todayKey.slice(0, 7)}-01`, to: todayKey };
+  }
+  return {
+    from: range.from || undefined,
+    to: range.to || undefined,
+  };
+}
+
 export function getDateRangeLabel(range: DateRangeValue): string {
   if (range.preset === "TODAY") return "Hari ini";
   if (range.preset === "7D") return "7 hari terakhir";
