@@ -16,7 +16,7 @@ export function Footer({ storeName = "WEARFOLIO" }: { storeName?: string }) {
             Tentang Kami
           </Link>
           <Link href="/track" className="hover:text-[#111111]">
-            Lacak Resi
+            Lacak Pesanan
           </Link>
         </div>
       </div>

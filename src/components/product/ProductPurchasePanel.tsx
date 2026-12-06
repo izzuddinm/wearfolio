@@ -79,7 +79,7 @@ export function ProductPurchasePanel({
         </div>
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 shrink-0 text-[#111111]" />
-          <span>Nomor resi bisa dilacak</span>
+          <span>Status pesanan bisa dipantau</span>
         </div>
       </div>
     </div>

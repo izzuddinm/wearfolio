@@ -13,7 +13,7 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: "WEARFOLIO — Pakaian Harian Modern",
   description:
-    "Belanja kaos, kemeja, hoodie, dan outerwear pilihan. Pembayaran mudah via QRIS atau Transfer Bank dengan lacak resi langsung.",
+    "Belanja kaos, kemeja, hoodie, dan outerwear pilihan. Pembayaran mudah via QRIS atau Transfer Bank dengan pantau status pesanan langsung.",
 };
 
 export default function RootLayout({

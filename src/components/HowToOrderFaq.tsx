@@ -13,7 +13,7 @@ const ORDER_STEPS = [
   {
     num: "2",
     title: "Checkout & Bayar (QRIS / Transfer Bank)",
-    desc: "Isi alamat pengiriman untuk mendapatkan Kode Order, lalu bayar via QRIS atau Transfer Bank.",
+    desc: "Isi alamat pengiriman untuk mendapatkan Kode Pesanan, lalu bayar via QRIS atau Transfer Bank.",
   },
   {
     num: "3",
@@ -23,7 +23,7 @@ const ORDER_STEPS = [
   {
     num: "4",
     title: "Lacak Nomor Resi",
-    desc: "Setelah paket dikirim, Admin menginput nomor resi dan kamu bisa melacaknya di menu Lacak Resi.",
+    desc: "Setelah paket dikirim, Admin menginput nomor resi dan kamu bisa memantau statusnya di menu Lacak Pesanan.",
   },
 ];
 
@@ -34,11 +34,11 @@ const FAQS = [
   },
   {
     q: "Bagaimana cara konfirmasi pembayaran?",
-    a: "Setelah checkout, klik tombol hijau 'Kirim Bukti Bayar via WhatsApp'. Pesan berisi Kode Order dan daftar produk sudah otomatis terisi, kamu tinggal lampirkan bukti bayar.",
+    a: "Setelah checkout, klik tombol hijau 'Kirim Bukti Bayar via WhatsApp'. Pesan berisi Kode Pesanan dan daftar produk sudah otomatis terisi, kamu tinggal lampirkan bukti bayar.",
   },
   {
     q: "Kapan nomor resi pengiriman bisa dicek?",
-    a: "Pesanan yang terkonfirmasi sebelum pukul 15.00 WIB diproses di hari yang sama. Nomor resi yang diinput Admin langsung tampil di halaman Lacak Resi.",
+    a: "Pesanan yang terkonfirmasi sebelum pukul 15.00 WIB diproses di hari yang sama. Nomor resi yang diinput Admin langsung tampil di halaman Lacak Pesanan.",
   },
   {
     q: "Apakah bisa tukar ukuran?",

@@ -296,7 +296,7 @@ export function OrdersTab({
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Cari kode order, nama, WA, resi..."
+                placeholder="Cari kode pesanan, nama, WA, resi..."
                 className="w-full rounded-md border border-[#E5E5E5] bg-[#F7F7F7] py-1.5 pl-8 pr-3 text-xs text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>

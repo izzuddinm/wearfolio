@@ -336,7 +336,7 @@ export default function CheckoutPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E5E5E5] bg-white px-5 py-2.5 text-sm font-medium text-[#111111] transition hover:border-[#111111]"
               >
                 <PackageSearch className="h-4 w-4" />
-                Lacak Status &amp; Resi Pesanan Ini
+                Lacak Status Pesanan Ini
               </Link>
             </div>
           </div>
@@ -370,7 +370,8 @@ export default function CheckoutPage() {
               >
                 <h1 className="text-xl font-bold text-[#111111]">Data Pengiriman</h1>
                 <p className="mt-1 text-xs text-[#666666]">
-                  Tanpa perlu login. Kamu akan langsung mendapatkan Kode Order untuk pelacakan resi.
+                  Tanpa perlu login. Kamu akan langsung mendapatkan Kode Pesanan untuk memantau
+                  status pesanan.
                 </p>
 
                 {error && (

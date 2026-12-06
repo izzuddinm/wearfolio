@@ -108,7 +108,7 @@ export function Navbar({
   const navLinks = [
     { href: "/", label: "Katalog", active: pathname === "/" },
     { href: "/about", label: "Tentang Kami", active: pathname === "/about" },
-    { href: "/track", label: "Lacak Resi", active: pathname === "/track" },
+    { href: "/track", label: "Lacak Pesanan", active: pathname === "/track" },
   ];
 
   return (

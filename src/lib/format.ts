@@ -131,7 +131,7 @@ export function buildWhatsAppPaymentUrl(params: {
     `Saya sudah melakukan pembayaran untuk pesanan berikut:`,
     ``,
     `--- DATA PESANAN ---`,
-    `Kode Order : ${params.orderCode}`,
+    `Kode Pesanan : ${params.orderCode}`,
     `Metode Bayar : ${methodLabel}`,
     `Total Bayar : ${formatRupiah(params.totalAmount)}`,
     ``,

@@ -116,9 +116,9 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
       <div className="rounded-lg border border-[#E5E5E5] bg-white p-6 sm:p-8">
         <h1 className="text-2xl font-bold tracking-tight text-[#111111]">Lacak Pesanan</h1>
         <p className="mt-1 text-sm text-[#666666]">
-          Masukkan Kode Order Anda (hanya huruf dan angka, contoh:{" "}
-          <span className="font-semibold text-[#111111]">WF261206K7M4P9</span>) untuk melihat
-          status pesanan dan nomor resi pengiriman.
+          Masukkan Kode Pesanan Anda (hanya huruf dan angka, contoh:{" "}
+          <span className="font-semibold text-[#111111]">WF261206K7M4P9</span>) untuk memantau
+          status pesanan dan info nomor resi pengiriman.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 flex gap-2">
@@ -131,7 +131,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 setCode(e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase())
               }
               maxLength={30}
-              placeholder="Masukkan Kode Order (mis. WF261206K7M4P9)"
+              placeholder="Masukkan Kode Pesanan (mis. WF261206K7M4P9)"
               className="w-full rounded-md border border-[#E5E5E5] bg-[#F7F7F7] py-2.5 pl-10 pr-4 text-sm font-medium uppercase placeholder:normal-case focus:border-[#111111] focus:bg-white focus:outline-none"
             />
           </div>
@@ -157,7 +157,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
           <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs text-[#666666]">Kode Order</p>
+                <p className="text-xs text-[#666666]">Kode Pesanan</p>
                 <p className="text-lg font-bold text-[#111111]">{order.orderCode}</p>
               </div>
               <span
