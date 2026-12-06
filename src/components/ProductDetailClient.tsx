@@ -9,6 +9,7 @@ import type { PublicProduct } from "./StorefrontCatalog";
 import { ProductGallery } from "./product/ProductGallery";
 import { ProductVariantPicker } from "./product/ProductVariantPicker";
 import { ProductPurchasePanel } from "./product/ProductPurchasePanel";
+import { CopyButton } from "./ui/CopyButton";
 
 export function ProductDetailClient({ product }: { product: PublicProduct }) {
   const skus = product.skus ?? [];
@@ -120,13 +121,19 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
             {product.spuCode && (
               <>
                 {FEATURES.categories && <span>•</span>}
-                <span>SPU: {product.spuCode}</span>
+                <span className="inline-flex items-center gap-0.5">
+                  SPU: {product.spuCode}
+                  <CopyButton value={product.spuCode} label="Salin SPU" />
+                </span>
               </>
             )}
             {activeSku?.skuCode && (
               <>
                 {(FEATURES.categories || Boolean(product.spuCode)) && <span>•</span>}
-                <span>SKU: {activeSku.skuCode}</span>
+                <span className="inline-flex items-center gap-0.5">
+                  SKU: {activeSku.skuCode}
+                  <CopyButton value={activeSku.skuCode} label="Salin SKU" />
+                </span>
               </>
             )}
           </div>

@@ -5,6 +5,7 @@ import { Eye, Pencil, Search, Trash2 } from "lucide-react";
 import { formatDateShortId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
+import { CopyButton } from "@/components/ui/CopyButton";
 import type { AdminCategory, AdminProduct } from "./types";
 
 const PAGE_SIZE = 10;
@@ -206,10 +207,16 @@ export function ProductsTab({
                         >
                           {product.name}
                         </button>
-                        <p className="text-[11px] text-[#666666]">
-                          SPU: {product.spuCode || "-"} • {product.images.length} foto
-                          {product.createdAt ? ` • Dibuat ${formatDateShortId(product.createdAt)}` : ""}
-                          {product.updatedAt ? ` • Diubah ${formatDateShortId(product.updatedAt)}` : ""}
+                        <p className="flex flex-wrap items-center gap-1 text-[11px] text-[#666666]">
+                          <span className="inline-flex items-center gap-0.5">
+                            SPU: {product.spuCode || "-"}
+                            {product.spuCode && (
+                              <CopyButton value={product.spuCode} label="Salin SPU" />
+                            )}
+                          </span>
+                          <span>• {product.images.length} foto</span>
+                          {product.createdAt ? `• Dibuat ${formatDateShortId(product.createdAt)}` : ""}
+                          {product.updatedAt ? `• Diubah ${formatDateShortId(product.updatedAt)}` : ""}
                         </p>
                       </div>
                     </div>

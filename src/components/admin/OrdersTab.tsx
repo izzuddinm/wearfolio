@@ -7,6 +7,7 @@ import { apiRequest, formatApiError } from "@/lib/api-client";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { OrderStatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { CopyButton } from "@/components/ui/CopyButton";
 import {
   DateRangeFilter,
   DEFAULT_DATE_RANGE,
@@ -518,9 +519,10 @@ export function OrdersTab({
                   {selectedOrder.stockDeducted ? "Stok Terpotong" : "Stok Belum Dipotong"}
                 </span>
               </div>
-              <h3 className="mt-0.5 text-base font-bold text-[#111111]">
-                {selectedOrder.orderCode}
-              </h3>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <h3 className="text-base font-bold text-[#111111]">{selectedOrder.orderCode}</h3>
+                <CopyButton value={selectedOrder.orderCode} label="Salin kode pesanan" />
+              </div>
               <p className="mt-0.5 text-[11px] text-[#888888]">
                 Dibuat pada: {formatDateTimeId(selectedOrder.createdAt)}
               </p>
@@ -592,11 +594,26 @@ export function OrdersTab({
                             </span>
                           </span>
                         )}
-                        <p className="text-[11px] text-[#666666]">
-                          {item.skuCode ? `SKU: ${item.skuCode} • ` : ""}
-                          {item.color && item.color !== "Standard" ? `${item.color} / ` : ""}
-                          Ukuran {item.size} • x{item.quantity}
-                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-[#666666]">
+                          {existingProduct?.spuCode && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <span>SPU: {existingProduct.spuCode}</span>
+                              <CopyButton value={existingProduct.spuCode} label="Salin SPU" />
+                              <span>•</span>
+                            </span>
+                          )}
+                          {item.skuCode && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <span>SKU: {item.skuCode}</span>
+                              <CopyButton value={item.skuCode} label="Salin SKU" />
+                              <span>•</span>
+                            </span>
+                          )}
+                          <span>
+                            {item.color && item.color !== "Standard" ? `${item.color} / ` : ""}
+                            Ukuran {item.size} • x{item.quantity}
+                          </span>
+                        </div>
                       </div>
                       <span className="shrink-0 font-semibold text-[#111111]">
                         {formatRupiah(item.price * item.quantity)}
@@ -677,9 +694,14 @@ export function OrdersTab({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                Nomor Resi Pengiriman {shippingRequired ? "*" : ""}
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-[#333333]">
+                  Nomor Resi Pengiriman {shippingRequired ? "*" : ""}
+                </label>
+                {orderResi.trim() && (
+                  <CopyButton value={orderResi.trim()} label="Salin resi" showText />
+                )}
+              </div>
               <input
                 type="text"
                 required={shippingRequired}
@@ -701,9 +723,22 @@ export function OrdersTab({
             <button
               type="submit"
               disabled={savingOrder || !hasOrderChanges}
-              className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
+              className={`w-full rounded-md py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                orderStatus === "CANCELLED"
+                  ? "bg-red-600 hover:bg-red-700"
+                  : orderStatus === "COMPLETED" ||
+                    (orderStatus === "PROCESSING" && selectedOrder.status === "PENDING_PAYMENT")
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-[#111111] hover:bg-[#2A2A2A]"
+              }`}
             >
-              {savingOrder ? "Menyimpan..." : "Simpan & Perbarui Pesanan"}
+              {savingOrder
+                ? "Menyimpan..."
+                : orderStatus === "CANCELLED" && hasOrderChanges
+                ? "Batalkan Pesanan"
+                : orderStatus === "COMPLETED" && hasOrderChanges
+                ? "Tandai Pesanan Selesai"
+                : "Simpan & Perbarui Pesanan"}
             </button>
           </form>
         ) : (

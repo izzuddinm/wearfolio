@@ -10,6 +10,7 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  Info,
   MessageCircle,
   PackageSearch,
   QrCode,
@@ -540,14 +541,31 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-medium text-[#666666]">Subtotal Produk</span>
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#666666]">
+                      <span>Subtotal Produk</span>
+                      <span className="group relative inline-flex items-center">
+                        <button
+                          type="button"
+                          aria-label="Informasi ongkos kirim"
+                          className="inline-flex items-center text-[#888888] transition hover:text-[#111111] focus:outline-none"
+                        >
+                          <Info className="h-3.5 w-3.5" />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-56 -translate-x-1/2 rounded-md bg-[#111111] px-3 py-2 text-[11px] font-normal leading-relaxed text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                        >
+                          Total ini belum termasuk ongkos kirim. Ongkir ke alamat tujuan akan
+                          dikonfirmasi Admin via WhatsApp.
+                        </span>
+                      </span>
+                    </span>
                     <span className="text-lg font-bold text-[#111111]">
                       {formatRupiah(totalPrice)}
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#666666]">
-                    Belum termasuk ongkos kirim. Ongkir ke alamat tujuan dikonfirmasi Admin via
-                    WhatsApp atau dibayar ke kurir (DFOD).
+                  <p className="mt-1.5 text-[11px] text-[#777777]">
+                    * Belum termasuk ongkos kirim.
                   </p>
                 </div>
               </div>
