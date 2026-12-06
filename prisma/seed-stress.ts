@@ -121,8 +121,10 @@ function makeId() {
 }
 
 async function main() {
-  const TARGET_PRODUCTS = 250;
-  const TARGET_ORDERS = 1000;
+  const prodArg = process.argv.find((a) => a.startsWith("--products="));
+  const orderArg = process.argv.find((a) => a.startsWith("--orders="));
+  const TARGET_PRODUCTS = prodArg ? Number(prodArg.split("=")[1]) || 250 : 250;
+  const TARGET_ORDERS = orderArg ? Number(orderArg.split("=")[1]) || 1000 : 1000;
   const tStart = Date.now();
 
   // 1. Seed products up to 250

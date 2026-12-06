@@ -101,6 +101,7 @@ export function AdminSidebar({
           </span>
           {newOrdersCount > 0 && (
             <span
+              title={`${newOrdersCount.toLocaleString("id-ID")} pesanan menunggu konfirmasi pembayaran`}
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 activeTab === "orders"
                   ? "bg-white text-[#111111]"

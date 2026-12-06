@@ -129,6 +129,7 @@ export function AdminDashboardClient({
     toShip: initialKpis.toShip,
     revenue: initialKpis.revenue,
   });
+  const [globalPendingOrders, setGlobalPendingOrders] = useState<number>(initialKpis.newOrders);
   const [loadingOverview, setLoadingOverview] = useState(false);
 
   // Silent background prefetch of page 1 orders so opening "Pesanan & Resi" is instant
@@ -239,6 +240,9 @@ export function AdminDashboardClient({
             revenue: res.data.revenue,
           });
           setRecentOrders(res.data.recentOrders);
+          if (range.preset === "ALL") {
+            setGlobalPendingOrders(res.data.newOrders);
+          }
         }
       } catch (err) {
         showToast(formatApiError(err, "Gagal memuat ringkasan pesanan."), "error");
@@ -442,7 +446,7 @@ export function AdminDashboardClient({
         activeTab={activeTab}
         sidebarOpen={sidebarOpen}
         categoryCount={categoriesLoaded ? categories.length : initialCategoryCount}
-        newOrdersCount={kpis.newOrders}
+        newOrdersCount={globalPendingOrders}
         onSelectTab={setActiveTab}
         onLogout={handleLogout}
       />
@@ -592,6 +596,13 @@ export function AdminDashboardClient({
                     : prev
                 );
                 fetchOverview(dashboardDateRange);
+                if (dashboardDateRange.preset !== "ALL") {
+                  apiRequest<{ newOrders: number }>("/api/admin/overview")
+                    .then((res) => {
+                      if (res.data) setGlobalPendingOrders(res.data.newOrders);
+                    })
+                    .catch(() => {});
+                }
               }}
               onProductsChange={setProducts}
               onJumpToProduct={handleJumpToProduct}
@@ -649,7 +660,7 @@ export function AdminDashboardClient({
             : `Produk "${pendingToggleProduct?.name ?? ""}" akan ditampilkan kembali di halaman toko publik.`
         }
         confirmLabel={pendingToggleProduct?.isActive ? "Ya, Nonaktifkan" : "Ya, Aktifkan"}
-        tone={pendingToggleProduct?.isActive ? "primary" : "success"}
+        tone={pendingToggleProduct?.isActive ? "danger" : "success"}
         loading={Boolean(togglingProductId)}
         onCancel={() => setPendingToggleProduct(null)}
         onConfirm={confirmToggleProductActive}

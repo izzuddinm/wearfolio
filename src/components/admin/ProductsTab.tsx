@@ -5,6 +5,7 @@ import { Eye, Pencil, Search, Trash2 } from "lucide-react";
 import { formatDateShortId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
+import { CopyButton } from "@/components/ui/CopyButton";
 import type { AdminCategory, AdminProduct } from "./types";
 
 const PAGE_SIZE = 10;
@@ -206,10 +207,16 @@ export function ProductsTab({
                         >
                           {product.name}
                         </button>
-                        <p className="text-[11px] text-[#666666]">
-                          SPU: {product.spuCode || "-"} • {product.images.length} foto
-                          {product.createdAt ? ` • Dibuat ${formatDateShortId(product.createdAt)}` : ""}
-                          {product.updatedAt ? ` • Diubah ${formatDateShortId(product.updatedAt)}` : ""}
+                        <p className="flex flex-wrap items-center gap-1 text-[11px] text-[#666666]">
+                          <span className="inline-flex items-center gap-0.5">
+                            SPU: {product.spuCode || "-"}
+                            {product.spuCode && (
+                              <CopyButton value={product.spuCode} label="Salin SPU" />
+                            )}
+                          </span>
+                          <span>• {product.images.length} foto</span>
+                          {product.createdAt ? `• Dibuat ${formatDateShortId(product.createdAt)}` : ""}
+                          {product.updatedAt ? `• Diubah ${formatDateShortId(product.updatedAt)}` : ""}
                         </p>
                       </div>
                     </div>
@@ -240,11 +247,15 @@ export function ProductsTab({
                           ? "Klik untuk nonaktifkan produk"
                           : "Klik untuk aktifkan produk"
                       }
-                      className="inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-white py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition hover:border-[#111111] disabled:cursor-wait disabled:opacity-60"
+                      className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition disabled:cursor-wait disabled:opacity-60 ${
+                        product.isActive
+                          ? "border-emerald-200 bg-emerald-50/50 hover:border-emerald-500"
+                          : "border-red-200 bg-red-50/60 hover:border-red-400"
+                      }`}
                     >
                       <span
                         className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                          product.isActive ? "bg-emerald-600" : "bg-zinc-300"
+                          product.isActive ? "bg-emerald-600" : "bg-red-500"
                         }`}
                       >
                         <span
@@ -253,7 +264,7 @@ export function ProductsTab({
                           }`}
                         />
                       </span>
-                      <span className={product.isActive ? "text-emerald-700" : "text-zinc-500"}>
+                      <span className={product.isActive ? "text-emerald-700" : "text-red-700"}>
                         {togglingProductId === product.id
                           ? "..."
                           : product.isActive

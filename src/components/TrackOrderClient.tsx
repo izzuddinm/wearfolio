@@ -15,6 +15,7 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
+import { CopyButton } from "@/components/ui/CopyButton";
 import {
   buildWhatsAppPaymentUrl,
   formatDateTimeId,
@@ -39,12 +40,14 @@ interface TrackedOrder {
   items: {
     id: string;
     productId: string | null;
+    skuCode?: string | null;
+    color?: string | null;
     productName: string;
     productImage: string;
     size: string;
     quantity: number;
     price: number;
-    product?: { slug: string; isActive: boolean } | null;
+    product?: { slug: string; isActive: boolean; spuCode?: string | null } | null;
   }[];
 }
 
@@ -160,7 +163,10 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs text-[#666666]">Kode Pesanan</p>
-                <p className="text-lg font-bold text-[#111111]">{order.orderCode}</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-lg font-bold text-[#111111]">{order.orderCode}</p>
+                  <CopyButton value={order.orderCode} label="Salin kode pesanan" />
+                </div>
                 <p className="mt-0.5 text-[11px] text-[#888888]">
                   Dibuat pada: {formatDateTimeId(order.createdAt)}
                 </p>
@@ -186,31 +192,62 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 </div>
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-4 gap-2">
-                {ORDER_TRACKING_STEPS.map((step, idx) => {
-                  const completed = statusMeta.stepIndex >= idx;
-                  const current = statusMeta.stepIndex === idx;
-                  return (
-                    <div key={step.key} className="flex flex-col items-center text-center">
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition ${
-                          completed
-                            ? "bg-[#111111] text-white"
-                            : "border border-[#E5E5E5] bg-[#F7F7F7] text-[#888888]"
-                        } ${current ? "ring-4 ring-neutral-200" : ""}`}
-                      >
-                        {completed ? <Check className="h-4 w-4" /> : idx + 1}
+              <div className="relative mt-7">
+                {/* Clean continuous horizontal progress rail */}
+                <div
+                  aria-hidden="true"
+                  className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[3px] rounded-full bg-[#EAEAEA]"
+                >
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                    style={{
+                      width: `${(Math.max(0, statusMeta.stepIndex) / (ORDER_TRACKING_STEPS.length - 1)) * 100}%`,
+                    }}
+                  />
+                </div>
+
+                <div className="relative grid grid-cols-4 gap-2">
+                  {ORDER_TRACKING_STEPS.map((step, idx) => {
+                    const isPassed = statusMeta.stepIndex > idx;
+                    const isCurrent = statusMeta.stepIndex === idx;
+                    const isAllDone = order.status === "COMPLETED";
+
+                    const nodeClass =
+                      isAllDone || isPassed
+                        ? "bg-emerald-600 text-white"
+                        : isCurrent && step.key === "PENDING_PAYMENT"
+                        ? "bg-amber-500 text-white ring-4 ring-amber-100"
+                        : isCurrent
+                        ? "bg-emerald-600 text-white ring-4 ring-emerald-100"
+                        : "border border-[#D4D4D4] bg-white text-[#999999]";
+
+                    const labelClass =
+                      isAllDone || isPassed
+                        ? "font-semibold text-emerald-700"
+                        : isCurrent && step.key === "PENDING_PAYMENT"
+                        ? "font-semibold text-amber-700"
+                        : isCurrent
+                        ? "font-semibold text-emerald-700"
+                        : "font-medium text-[#888888]";
+
+                    return (
+                      <div key={step.key} className="flex flex-col items-center text-center">
+                        <div
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${nodeClass}`}
+                        >
+                          {isAllDone || isPassed ? (
+                            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                          ) : (
+                            idx + 1
+                          )}
+                        </div>
+                        <span className={`mt-2 text-[11px] leading-tight sm:text-xs ${labelClass}`}>
+                          {step.label}
+                        </span>
                       </div>
-                      <span
-                        className={`mt-2 text-xs font-medium ${
-                          completed ? "text-[#111111]" : "text-[#888888]"
-                        }`}
-                      >
-                        {step.label}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -242,15 +279,19 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 <button
                   type="button"
                   onClick={() => handleCopyResi(order.trackingNumber!)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-semibold transition ${
+                    copiedResi
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                      : "border-[#D4D4D4] bg-white text-[#111111] hover:border-[#111111] hover:bg-[#FAFAFA]"
+                  }`}
                 >
                   {copiedResi ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Resi Disalin
+                      <Check className="h-3.5 w-3.5 text-emerald-600" /> Resi Disalin
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" /> Salin Resi
+                      <Copy className="h-3.5 w-3.5 text-[#555555]" /> Salin Resi
                     </>
                   )}
                 </button>
@@ -389,9 +430,26 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                         </span>
                       </div>
                     )}
-                    <p className="text-xs text-[#666666]">
-                      Size {item.size} • x{item.quantity}
-                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-[#666666]">
+                      {item.product?.spuCode && (
+                        <span className="inline-flex items-center gap-0.5">
+                          <span>SPU: {item.product.spuCode}</span>
+                          <CopyButton value={item.product.spuCode} label="Salin SPU" />
+                          <span>•</span>
+                        </span>
+                      )}
+                      {item.skuCode && (
+                        <span className="inline-flex items-center gap-0.5">
+                          <span>SKU: {item.skuCode}</span>
+                          <CopyButton value={item.skuCode} label="Salin SKU" />
+                          <span>•</span>
+                        </span>
+                      )}
+                      <span>
+                        {item.color && item.color !== "Standard" ? `${item.color} / ` : ""}
+                        Size {item.size} • x{item.quantity}
+                      </span>
+                    </div>
                   </div>
                   <p className="text-xs font-semibold text-[#111111]">
                     {formatRupiah(item.price * item.quantity)}

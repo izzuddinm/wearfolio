@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Copy, ExternalLink, Pencil, X } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
+import { CopyButton } from "@/components/ui/CopyButton";
 import type { AdminProduct } from "./types";
 
 interface ProductDetailModalProps {
@@ -94,7 +95,10 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
           {/* Core Info (Disabled / Read-only fields) */}
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#555555]">Kode SPU</label>
+              <div className="mb-1 flex items-center justify-between gap-1">
+                <label className="block text-xs font-semibold text-[#555555]">Kode SPU</label>
+                {product.spuCode && <CopyButton value={product.spuCode} label="Salin SPU" />}
+              </div>
               <input
                 type="text"
                 disabled
@@ -210,7 +214,12 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
                 <tbody className="divide-y divide-[#F0F0F0]">
                   {product.skus.map((sku) => (
                     <tr key={sku.id || sku.skuCode}>
-                      <td className="px-3 py-2 font-semibold text-[#111111]">{sku.skuCode}</td>
+                      <td className="px-3 py-2 font-semibold text-[#111111]">
+                        <span className="inline-flex items-center gap-1">
+                          {sku.skuCode}
+                          <CopyButton value={sku.skuCode} label="Salin SKU" />
+                        </span>
+                      </td>
                       <td className="px-3 py-2 text-[#555555]">{sku.color}</td>
                       <td className="px-3 py-2 text-[#555555]">{sku.size}</td>
                       <td className="px-3 py-2 text-right font-semibold text-[#111111]">

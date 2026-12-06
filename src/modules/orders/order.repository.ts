@@ -100,7 +100,7 @@ export const orderRepository = {
       items: {
         include: {
           product: {
-            select: { slug: true, isActive: true },
+            select: { slug: true, isActive: true, spuCode: true },
           },
         },
       },
