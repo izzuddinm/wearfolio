@@ -48,6 +48,9 @@ model Product {
   updatedAt   DateTime     @updatedAt
   skus        ProductSku[]
   orderItems  OrderItem[]
+
+  @@index([isActive, createdAt(sort: Desc)])
+  @@index([stock])
 }
 
 model ProductSku {
@@ -64,6 +67,8 @@ model ProductSku {
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
   orderItems OrderItem[]
+
+  @@index([productId])
 }
 
 model Order {
@@ -81,6 +86,9 @@ model Order {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
   items            OrderItem[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
 }
 
 model OrderItem {
@@ -98,6 +106,8 @@ model OrderItem {
   size         String
   quantity     Int
   price        Int
+
+  @@index([orderId])
 }
 
 model StoreSetting {

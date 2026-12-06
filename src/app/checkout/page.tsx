@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Toast } from "@/components/ui/Toast";
 import {
   ArrowLeft,
   Building2,
@@ -102,6 +103,14 @@ export default function CheckoutPage() {
     () => activeMethods.find((m) => m.id === selectedMethodId) || activeMethods[0] || null,
     [activeMethods, selectedMethodId]
   );
+
+  const isCheckoutFormValid = useMemo(() => {
+    const validName = customerName.trim().length >= 2;
+    const validPhone = /^(\+62|62|0)[0-9]{8,13}$/.test(customerWhatsapp.trim());
+    const validRegion = Boolean(province && city);
+    const validAddress = addressDetail.trim().length >= 5;
+    return items.length > 0 && validName && validPhone && validRegion && validAddress;
+  }, [items.length, customerName, customerWhatsapp, province, city, addressDetail]);
 
   useEffect(() => {
     try {
@@ -395,11 +404,10 @@ export default function CheckoutPage() {
                   status pesanan.
                 </p>
 
-                {error && (
-                  <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-                    {error}
-                  </div>
-                )}
+                <Toast
+                  toast={error ? { message: error, tone: "error" } : null}
+                  onClose={() => setError("")}
+                />
 
                 <div className="mt-5 space-y-4">
                   <div>
@@ -486,8 +494,8 @@ export default function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="mt-6 w-full rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-50"
+                  disabled={submitting || !isCheckoutFormValid}
+                  className="mt-6 w-full rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting
                     ? "Memproses Pesanan..."

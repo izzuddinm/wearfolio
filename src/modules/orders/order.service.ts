@@ -3,7 +3,7 @@ import { BusinessError, NotFoundError } from "@/core/errors/app-error";
 import { Validator } from "@/core/validation/validator";
 import { generateOrderCode } from "@/lib/format";
 import { settingsService } from "@/modules/settings/settings.service";
-import { orderRepository } from "./order.repository";
+import { orderRepository, type OrderListFilters } from "./order.repository";
 
 const ALLOWED_STATUSES = [
   "PENDING_PAYMENT",
@@ -21,8 +21,12 @@ interface IncomingCartItem {
 }
 
 export const orderService = {
-  list(page: number, pageSize: number) {
-    return orderRepository.findPaginated(page, pageSize);
+  list(page: number, pageSize: number, filters: OrderListFilters = {}) {
+    return orderRepository.findPaginated(page, pageSize, filters);
+  },
+
+  overviewStats(from?: string, to?: string) {
+    return orderRepository.getOverviewStats(from, to);
   },
 
   async trackByCode(rawCode: string | null) {

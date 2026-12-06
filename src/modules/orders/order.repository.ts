@@ -1,21 +1,97 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { BusinessError, NotFoundError } from "@/core/errors/app-error";
 import { validateOrderTransition } from "./order-flow";
 
 const CONFIRMED_STATUSES = new Set(["PROCESSING", "SHIPPED", "COMPLETED"]);
 
+export interface OrderListFilters {
+  q?: string;
+  status?: string;
+  stock?: "ALL" | "DEDUCTED" | "PENDING";
+  from?: string; // YYYY-MM-DD (WIB)
+  to?: string; // YYYY-MM-DD (WIB)
+}
+
+function buildOrderDateWhere(from?: string, to?: string): Prisma.DateTimeFilter | undefined {
+  const filter: Prisma.DateTimeFilter = {};
+  if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
+    filter.gte = new Date(`${from}T00:00:00.000+07:00`);
+  }
+  if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    filter.lte = new Date(`${to}T23:59:59.999+07:00`);
+  }
+  return Object.keys(filter).length > 0 ? filter : undefined;
+}
+
 export const orderRepository = {
-  async findPaginated(page: number, pageSize: number) {
+  async findPaginated(page: number, pageSize: number, filters: OrderListFilters = {}) {
+    const where: Prisma.OrderWhereInput = {};
+
+    if (filters.status && filters.status !== "ALL") {
+      where.status = filters.status;
+    }
+
+    if (filters.stock === "DEDUCTED") {
+      where.stockDeducted = true;
+    } else if (filters.stock === "PENDING") {
+      where.stockDeducted = false;
+    }
+
+    const createdAt = buildOrderDateWhere(filters.from, filters.to);
+    if (createdAt) {
+      where.createdAt = createdAt;
+    }
+
+    const q = filters.q?.trim();
+    if (q) {
+      where.OR = [
+        { orderCode: { contains: q, mode: "insensitive" } },
+        { customerName: { contains: q, mode: "insensitive" } },
+        { customerWhatsapp: { contains: q, mode: "insensitive" } },
+        { trackingNumber: { contains: q, mode: "insensitive" } },
+        { courier: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
     const [items, totalCount] = await Promise.all([
       prisma.order.findMany({
+        where,
         include: { items: true },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
-      prisma.order.count(),
+      prisma.order.count({ where }),
     ]);
     return { items, totalCount };
+  },
+
+  async getOverviewStats(from?: string, to?: string) {
+    const createdAt = buildOrderDateWhere(from, to);
+    const dateWhere: Prisma.OrderWhereInput = createdAt ? { createdAt } : {};
+
+    const [newOrders, toShip, revenueAgg, recentOrders] = await Promise.all([
+      prisma.order.count({ where: { ...dateWhere, status: "PENDING_PAYMENT" } }),
+      prisma.order.count({ where: { ...dateWhere, status: "PROCESSING" } }),
+      prisma.order.aggregate({
+        where: { ...dateWhere, status: { not: "CANCELLED" } },
+        _sum: { totalAmount: true },
+      }),
+      prisma.order.findMany({
+        where: dateWhere,
+        take: 5,
+        orderBy: { createdAt: "desc" },
+        include: { items: true },
+      }),
+    ]);
+
+    return {
+      newOrders,
+      toShip,
+      revenue: revenueAgg._sum.totalAmount ?? 0,
+      recentOrders,
+    };
   },
 
   async findByOrderCode(orderCode: string) {

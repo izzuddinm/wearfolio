@@ -5,6 +5,13 @@ import { getAdminSession, signAdminSession, type AdminSessionPayload } from "@/l
 import { UnauthorizedError } from "@/core/errors/app-error";
 import { Validator } from "@/core/validation/validator";
 
+const SESSION_CACHE_TTL_MS = 30_000;
+const verifiedSessionCache = new Map<string, { sid: string; expiresAt: number }>();
+
+function invalidateSessionCache(adminId: string) {
+  verifiedSessionCache.delete(adminId);
+}
+
 export async function verifyActiveAdminSession(): Promise<{
   session: AdminSessionPayload | null;
   reason?: "expired" | "replaced";
@@ -12,17 +19,29 @@ export async function verifyActiveAdminSession(): Promise<{
   const session = await getAdminSession();
   if (!session) return { session: null, reason: "expired" };
 
+  const cached = verifiedSessionCache.get(session.sub);
+  if (cached && cached.expiresAt > Date.now() && cached.sid === session.sid) {
+    return { session };
+  }
+
   const admin = await prisma.adminUser.findUnique({
     where: { id: session.sub },
     select: { activeSessionId: true, role: true },
   });
 
   if (!admin || admin.role !== "SUPER_ADMIN") {
+    invalidateSessionCache(session.sub);
     return { session: null, reason: "expired" };
   }
   if (!admin.activeSessionId || admin.activeSessionId !== session.sid) {
+    invalidateSessionCache(session.sub);
     return { session: null, reason: "replaced" };
   }
+
+  verifiedSessionCache.set(session.sub, {
+    sid: session.sid,
+    expiresAt: Date.now() + SESSION_CACHE_TTL_MS,
+  });
   return { session };
 }
 
@@ -43,6 +62,7 @@ export async function requireSuperAdmin(): Promise<AdminSessionPayload> {
 export async function logoutSuperAdmin(): Promise<void> {
   const session = await getAdminSession();
   if (!session) return;
+  invalidateSessionCache(session.sub);
   await prisma.adminUser
     .updateMany({
       where: { id: session.sub, activeSessionId: session.sid },
@@ -75,6 +95,7 @@ export async function loginSuperAdmin(rawBody: Record<string, unknown>) {
 
   // Enforce single active device: persist session ID & sign JWT in parallel
   const sid = crypto.randomUUID();
+  invalidateSessionCache(admin.id);
   const [, token] = await Promise.all([
     prisma.adminUser.update({
       where: { id: admin.id },
@@ -88,6 +109,10 @@ export async function loginSuperAdmin(rawBody: Record<string, unknown>) {
       sid,
     }),
   ]);
+  verifiedSessionCache.set(admin.id, {
+    sid,
+    expiresAt: Date.now() + SESSION_CACHE_TTL_MS,
+  });
 
   return {
     token,

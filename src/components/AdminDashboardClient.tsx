@@ -1,14 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Check, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { AdminSidebar } from "./admin/AdminSidebar";
 import { ConfirmModal } from "./ui/ConfirmModal";
+import { Toast, type ToastState, type ToastTone } from "./ui/Toast";
+import {
+  DEFAULT_DATE_RANGE,
+  resolveDateRangeBounds,
+  type DateRangeValue,
+} from "./ui/DateRangeFilter";
 import { DashboardOverviewTab } from "./admin/DashboardOverviewTab";
 import { ProductsTab } from "./admin/ProductsTab";
 import { CategoriesTab } from "./admin/CategoriesTab";
@@ -33,9 +39,12 @@ export type {
   AdminSettings,
 } from "./admin/types";
 
-// Only lazy-load the ProductFormModal (tabs are imported statically for 0ms instant switching)
+// Only lazy-load heavy modals (tabs are imported statically for 0ms instant switching)
 const ProductFormModal = dynamic(() =>
   import("./admin/ProductFormModal").then((m) => m.ProductFormModal)
+);
+const ProductDetailModal = dynamic(() =>
+  import("./admin/ProductDetailModal").then((m) => m.ProductDetailModal)
 );
 
 const MOBILE_TABS: { id: ActiveTab; label: string }[] = [
@@ -80,6 +89,7 @@ export function AdminDashboardClient({
   adminEmail,
   initialKpis,
   initialRecentOrders,
+  initialTotalOrders,
   initialLowStockProducts,
   initialCategoryCount,
   initialSettings,
@@ -88,6 +98,7 @@ export function AdminDashboardClient({
   adminEmail: string;
   initialKpis: AdminKpis;
   initialRecentOrders: AdminOrder[];
+  initialTotalOrders: number;
   initialLowStockProducts: AdminProduct[];
   initialCategoryCount: number;
   initialSettings: AdminSettings;
@@ -103,9 +114,40 @@ export function AdminDashboardClient({
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(false);
 
-  const [orders, setOrders] = useState<AdminOrder[]>(initialRecentOrders);
-  const [ordersLoaded, setOrdersLoaded] = useState(false);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [recentOrders, setRecentOrders] = useState<AdminOrder[]>(initialRecentOrders);
+  const [prefetchedOrders, setPrefetchedOrders] = useState<{
+    items: AdminOrder[];
+    totalCount: number;
+    totalPages: number;
+  } | null>(null);
+  const [overviewStats, setOverviewStats] = useState<{
+    newOrders: number;
+    toShip: number;
+    revenue: number;
+  }>({
+    newOrders: initialKpis.newOrders,
+    toShip: initialKpis.toShip,
+    revenue: initialKpis.revenue,
+  });
+  const [loadingOverview, setLoadingOverview] = useState(false);
+
+  // Silent background prefetch of page 1 orders so opening "Pesanan & Resi" is instant
+  useEffect(() => {
+    let active = true;
+    apiRequest<AdminOrder[]>("/api/orders?page=1&pageSize=10")
+      .then((res) => {
+        if (!active || !Array.isArray(res.data)) return;
+        setPrefetchedOrders({
+          items: res.data,
+          totalCount: res.paging?.totalCount ?? initialTotalOrders,
+          totalPages: Math.max(1, res.paging?.totalPages ?? Math.ceil(initialTotalOrders / 10)),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialTotalOrders]);
 
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
@@ -113,7 +155,8 @@ export function AdminDashboardClient({
 
   const [settings, setSettings] = useState<AdminSettings>(initialSettings);
 
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
@@ -121,9 +164,12 @@ export function AdminDashboardClient({
   const [pendingDeleteProduct, setPendingDeleteProduct] = useState<AdminProduct | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2800);
+  const showToast = useCallback((msg: string, tone?: ToastTone) => {
+    const inferredTone: ToastTone =
+      tone ?? (/^(gagal|error|tidak dapat|kesalahan)/i.test(msg.trim()) ? "error" : "success");
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ message: msg, tone: inferredTone });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
   // Shared cross-tab navigation filters
@@ -133,11 +179,15 @@ export function AdminDashboardClient({
   const [productStockFilter, setProductStockFilter] = useState<"ALL" | "IN_STOCK" | "LOW" | "OUT">(
     "ALL"
   );
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(initialRecentOrders[0]?.id ?? "");
+  const [selectedOrderForTab, setSelectedOrderForTab] = useState<AdminOrder | null>(
+    initialRecentOrders[0] ?? null
+  );
   const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
+  const [dashboardDateRange, setDashboardDateRange] = useState<DateRangeValue>(DEFAULT_DATE_RANGE);
 
   // Product modal state
   const [productModalOpen, setProductModalOpen] = useState(false);
+  const [detailProduct, setDetailProduct] = useState<AdminProduct | null>(null);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [modalInitialForm, setModalInitialForm] = useState<ProductFormState>({
     spuCode: "",
@@ -161,28 +211,43 @@ export function AdminDashboardClient({
         setProductsLoaded(true);
       }
     } catch (err) {
-      showToast(formatApiError(err, "Gagal memuat daftar produk."));
+      showToast(formatApiError(err, "Gagal memuat daftar produk."), "error");
     } finally {
       setLoadingProducts(false);
     }
   }, [productsLoaded, loadingProducts, showToast]);
 
-  const ensureOrdersLoaded = useCallback(async () => {
-    if (ordersLoaded || loadingOrders) return;
-    setLoadingOrders(true);
-    try {
-      const res = await apiRequest<AdminOrder[]>("/api/orders?page=1&pageSize=500");
-      if (Array.isArray(res.data)) {
-        setOrders(res.data);
-        setOrdersLoaded(true);
-        setSelectedOrderId((curr) => curr || res.data![0]?.id || "");
+  const fetchOverview = useCallback(
+    async (range: DateRangeValue) => {
+      setLoadingOverview(true);
+      try {
+        const params = new URLSearchParams();
+        const { from, to } = resolveDateRangeBounds(range);
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
+        const qs = params.toString();
+        const res = await apiRequest<{
+          newOrders: number;
+          toShip: number;
+          revenue: number;
+          recentOrders: AdminOrder[];
+        }>(`/api/admin/overview${qs ? `?${qs}` : ""}`);
+        if (res.data) {
+          setOverviewStats({
+            newOrders: res.data.newOrders,
+            toShip: res.data.toShip,
+            revenue: res.data.revenue,
+          });
+          setRecentOrders(res.data.recentOrders);
+        }
+      } catch (err) {
+        showToast(formatApiError(err, "Gagal memuat ringkasan pesanan."), "error");
+      } finally {
+        setLoadingOverview(false);
       }
-    } catch (err) {
-      showToast(formatApiError(err, "Gagal memuat daftar pesanan."));
-    } finally {
-      setLoadingOrders(false);
-    }
-  }, [ordersLoaded, loadingOrders, showToast]);
+    },
+    [showToast]
+  );
 
   const ensureCategoriesLoaded = useCallback(async () => {
     if (!FEATURES.categories || categoriesLoaded || loadingCategories) return;
@@ -205,7 +270,7 @@ export function AdminDashboardClient({
         setCategoriesLoaded(true);
       }
     } catch (err) {
-      showToast(formatApiError(err, "Gagal memuat daftar kategori."));
+      showToast(formatApiError(err, "Gagal memuat daftar kategori."), "error");
     } finally {
       setLoadingCategories(false);
     }
@@ -216,30 +281,20 @@ export function AdminDashboardClient({
     if (activeTab === "products") {
       ensureProductsLoaded();
       if (FEATURES.categories) ensureCategoriesLoaded();
-    } else if (activeTab === "orders") {
-      ensureOrdersLoaded();
     } else if (activeTab === "categories" && FEATURES.categories) {
       ensureCategoriesLoaded();
     }
-  }, [activeTab, ensureProductsLoaded, ensureOrdersLoaded, ensureCategoriesLoaded]);
+  }, [activeTab, ensureProductsLoaded, ensureCategoriesLoaded]);
 
-  const kpis = useMemo<AdminKpis>(() => {
-    const totalProducts = productsLoaded ? products.length : initialKpis.totalProducts;
-    if (ordersLoaded) {
-      const newOrders = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
-      const toShip = orders.filter((o) => o.status === "PROCESSING").length;
-      const revenue = orders
-        .filter((o) => o.status !== "CANCELLED")
-        .reduce((sum, o) => sum + o.totalAmount, 0);
-      return { totalProducts, newOrders, toShip, revenue };
-    }
-    return {
-      totalProducts,
-      newOrders: initialKpis.newOrders,
-      toShip: initialKpis.toShip,
-      revenue: initialKpis.revenue,
-    };
-  }, [productsLoaded, products.length, ordersLoaded, orders, initialKpis]);
+  const kpis = useMemo<AdminKpis>(
+    () => ({
+      totalProducts: productsLoaded ? products.length : initialKpis.totalProducts,
+      newOrders: overviewStats.newOrders,
+      toShip: overviewStats.toShip,
+      revenue: overviewStats.revenue,
+    }),
+    [productsLoaded, products.length, initialKpis.totalProducts, overviewStats]
+  );
 
   const handleLogout = () => {
     setLogoutModalOpen(true);
@@ -282,7 +337,7 @@ export function AdminDashboardClient({
       }
       setPendingToggleProduct(null);
     } catch (err) {
-      showToast(formatApiError(err, "Gagal mengubah status produk."));
+      showToast(formatApiError(err, "Gagal mengubah status produk."), "error");
     } finally {
       setTogglingProductId(null);
     }
@@ -358,7 +413,7 @@ export function AdminDashboardClient({
       showToast(`Produk "${product.name}" berhasil dihapus.`);
       setPendingDeleteProduct(null);
     } catch (err) {
-      showToast(formatApiError(err, "Gagal menghapus produk."));
+      showToast(formatApiError(err, "Gagal menghapus produk."), "error");
     } finally {
       setDeletingProduct(false);
     }
@@ -455,24 +510,26 @@ export function AdminDashboardClient({
         </div>
 
         <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
-          {toast && (
-            <div className="mb-5 flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
-              <Check className="h-4 w-4 text-emerald-700" /> {toast}
-            </div>
-          )}
+          <Toast toast={toast} onClose={() => setToast(null)} />
 
           {activeTab === "dashboard" && (
             <DashboardOverviewTab
               kpis={kpis}
-              orders={orders}
+              orders={recentOrders}
               products={products}
+              dateRange={dashboardDateRange}
+              loadingDateRange={loadingOverview}
+              onDateRangeChange={(next) => {
+                setDashboardDateRange(next);
+                fetchOverview(next);
+              }}
               onGoToProducts={(stockFilter = "ALL") => {
                 setProductStockFilter(stockFilter);
                 setActiveTab("products");
               }}
               onGoToOrders={(statusFilter = "ALL", order) => {
                 setOrderStatusFilter(statusFilter);
-                if (order) setSelectedOrderId(order.id);
+                if (order) setSelectedOrderForTab(order);
                 setActiveTab("orders");
               }}
               onEditProduct={openEditProduct}
@@ -496,6 +553,7 @@ export function AdminDashboardClient({
                 onStatusFilterChange={setProductStatusFilter}
                 onStockFilterChange={setProductStockFilter}
                 onToggleActive={handleToggleProductActive}
+                onViewDetail={setDetailProduct}
                 onEdit={openEditProduct}
                 onDelete={handleDeleteProduct}
               />
@@ -513,24 +571,33 @@ export function AdminDashboardClient({
               />
             ))}
 
-          {activeTab === "orders" &&
-            (loadingOrders && !ordersLoaded ? (
-              <TabLoadingSkeleton />
-            ) : (
-              <OrdersTab
-                key={selectedOrderId}
-                orders={orders}
-                products={products}
-                selectedOrderId={selectedOrderId}
-                statusFilter={orderStatusFilter}
-                onStatusFilterChange={setOrderStatusFilter}
-                onSelectOrder={(order) => setSelectedOrderId(order.id)}
-                onOrdersChange={setOrders}
-                onProductsChange={setProducts}
-                onJumpToProduct={handleJumpToProduct}
-                onToast={showToast}
-              />
-            ))}
+          {activeTab === "orders" && (
+            <OrdersTab
+              prefetchedPage1={prefetchedOrders}
+              initialTotalOrders={initialTotalOrders}
+              products={products}
+              initialSelectedOrder={selectedOrderForTab}
+              statusFilter={orderStatusFilter}
+              onStatusFilterChange={setOrderStatusFilter}
+              onOrderUpdated={(updated) => {
+                setRecentOrders((prev) =>
+                  prev.map((o) => (o.id === updated.id ? updated : o))
+                );
+                setPrefetchedOrders((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        items: prev.items.map((o) => (o.id === updated.id ? updated : o)),
+                      }
+                    : prev
+                );
+                fetchOverview(dashboardDateRange);
+              }}
+              onProductsChange={setProducts}
+              onJumpToProduct={handleJumpToProduct}
+              onToast={showToast}
+            />
+          )}
 
           {activeTab === "settings" && (
             <SettingsTab
@@ -541,6 +608,17 @@ export function AdminDashboardClient({
           )}
         </main>
       </div>
+
+      {detailProduct && (
+        <ProductDetailModal
+          product={detailProduct}
+          onClose={() => setDetailProduct(null)}
+          onEdit={(prod) => {
+            setDetailProduct(null);
+            openEditProduct(prod);
+          }}
+        />
+      )}
 
       {productModalOpen && (
         <ProductFormModal

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Toast } from "@/components/ui/Toast";
 import {
   Building2,
   Check,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   buildWhatsAppPaymentUrl,
+  formatDateTimeId,
   formatRupiah,
   ORDER_STATUS_META,
   ORDER_TRACKING_STEPS,
@@ -145,11 +147,10 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
           </button>
         </form>
 
-        {error && (
-          <div className="mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-            {error}
-          </div>
-        )}
+        <Toast
+          toast={error ? { message: error, tone: "error" } : null}
+          onClose={() => setError("")}
+        />
       </div>
 
       {order && statusMeta && (
@@ -160,6 +161,9 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
               <div>
                 <p className="text-xs text-[#666666]">Kode Pesanan</p>
                 <p className="text-lg font-bold text-[#111111]">{order.orderCode}</p>
+                <p className="mt-0.5 text-[11px] text-[#888888]">
+                  Dibuat pada: {formatDateTimeId(order.createdAt)}
+                </p>
               </div>
               <span
                 className={`rounded-md border px-3 py-1 text-xs font-semibold ${statusMeta.badgeClass}`}

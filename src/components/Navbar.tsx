@@ -232,20 +232,36 @@ export function Navbar({
           </div>
         </div>
 
+        {/* Always-visible instant search bar on mobile (no menu tap required) */}
+        <div className="border-t border-[#F0F0F0] px-4 py-2 sm:hidden">
+          <form onSubmit={handleSearch}>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => handleSearchInputChange(e.target.value)}
+                placeholder={
+                  searchHints[hintIdx % Math.max(1, searchHints.length)] || "Cari produk..."
+                }
+                className="w-full rounded-full border border-[#D4D4D4] bg-[#F7F7F7] py-2 pl-10 pr-9 text-sm text-[#111111] placeholder:text-[#777777] focus:border-[#111111] focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchInputChange("")}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#666666] hover:text-[#111111]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+
         {mobileMenuOpen && (
-          <div className="border-t border-[#E5E5E5] bg-white px-4 py-4 md:hidden">
-            <form onSubmit={handleSearch} className="mb-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari produk..."
-                  className="w-full rounded-full border border-[#D4D4D4] bg-[#F7F7F7] py-2 pl-10 pr-4 text-sm focus:border-[#111111] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </form>
+          <div className="border-t border-[#E5E5E5] bg-white px-4 py-3 md:hidden">
             <div className="flex flex-col divide-y divide-[#F0F0F0]">
               {navLinks.map((link) => (
                 <Link

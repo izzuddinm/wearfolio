@@ -6,9 +6,22 @@ import { orderService } from "@/modules/orders/order.service";
 export const GET = withApiHandler(async (request, { requestId }) => {
   await requireSuperAdmin();
   const { searchParams } = new URL(request.url);
-  const { page, pageSize } = parsePaginationParams(searchParams, 500);
+  const { page, pageSize } = parsePaginationParams(searchParams, 100);
+  const q = searchParams.get("q") || undefined;
+  const status = searchParams.get("status") || undefined;
+  const rawStock = searchParams.get("stock");
+  const stock =
+    rawStock === "DEDUCTED" || rawStock === "PENDING" ? rawStock : "ALL";
+  const from = searchParams.get("from") || undefined;
+  const to = searchParams.get("to") || undefined;
 
-  const { items, totalCount } = await orderService.list(page, pageSize);
+  const { items, totalCount } = await orderService.list(page, pageSize, {
+    q,
+    status,
+    stock,
+    from,
+    to,
+  });
   return paginated(
     items,
     { page, pageSize, totalCount },

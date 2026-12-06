@@ -22,6 +22,8 @@ export interface AdminProduct {
   imageUrl: string;
   images: string[];
   isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
   skus: AdminProductSku[];
 }
 

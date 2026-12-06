@@ -10,7 +10,7 @@ import type { AdminPaymentMethod, AdminSettings } from "./types";
 interface SettingsTabProps {
   settings: AdminSettings;
   onSettingsChange: (updater: (prev: AdminSettings) => AdminSettings) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: "success" | "error") => void;
 }
 
 export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTabProps) {
@@ -37,7 +37,7 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
         onToast("Pengaturan toko disimpan!");
       }
     } catch (err) {
-      onToast(formatApiError(err, "Gagal menyimpan pengaturan."));
+      onToast(formatApiError(err, "Gagal menyimpan pengaturan."), "error");
     } finally {
       setSaving(false);
     }
@@ -55,7 +55,10 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
       }));
       onToast("Gambar QR berhasil diunggah.");
     } catch (err) {
-      onToast(err instanceof Error ? err.message : formatApiError(err, "Gagal mengunggah QR."));
+      onToast(
+        err instanceof Error ? err.message : formatApiError(err, "Gagal mengunggah QR."),
+        "error"
+      );
     } finally {
       setUploading(false);
     }

@@ -1,12 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Package, Search, ShoppingCart } from "lucide-react";
-import { formatRupiah } from "@/lib/format";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, Package, Search, ShoppingCart } from "lucide-react";
+import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { OrderStatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import {
+  DateRangeFilter,
+  DEFAULT_DATE_RANGE,
+  resolveDateRangeBounds,
+  type DateRangeValue,
+} from "@/components/ui/DateRangeFilter";
 import {
   getAllowedNextStatuses,
   isTerminalOrderStatus,
@@ -19,38 +25,129 @@ import type { AdminOrder, AdminProduct } from "./types";
 const PAGE_SIZE = 10;
 
 interface OrdersTabProps {
-  orders: AdminOrder[];
+  prefetchedPage1: {
+    items: AdminOrder[];
+    totalCount: number;
+    totalPages: number;
+  } | null;
+  initialTotalOrders: number;
   products: AdminProduct[];
-  selectedOrderId: string;
+  initialSelectedOrder: AdminOrder | null;
   statusFilter: string;
   onStatusFilterChange: (val: string) => void;
-  onSelectOrder: (order: AdminOrder) => void;
-  onOrdersChange: (updater: (prev: AdminOrder[]) => AdminOrder[]) => void;
+  onOrderUpdated: (order: AdminOrder) => void;
   onProductsChange: (updater: (prev: AdminProduct[]) => AdminProduct[]) => void;
   onJumpToProduct: (productId: string | null) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: "success" | "error") => void;
 }
 
 export function OrdersTab({
-  orders,
+  prefetchedPage1,
+  initialTotalOrders,
   products,
-  selectedOrderId,
+  initialSelectedOrder,
   statusFilter,
   onStatusFilterChange,
-  onSelectOrder,
-  onOrdersChange,
+  onOrderUpdated,
   onProductsChange,
   onJumpToProduct,
   onToast,
 }: OrdersTabProps) {
+  const isDefaultFilter = statusFilter === "ALL";
+  const hasWarmCache = Boolean(prefetchedPage1 && isDefaultFilter);
+
+  const [orders, setOrders] = useState<AdminOrder[]>(
+    hasWarmCache ? prefetchedPage1!.items : []
+  );
+  const [totalCount, setTotalCount] = useState<number>(
+    hasWarmCache ? prefetchedPage1!.totalCount : initialTotalOrders
+  );
+  const [totalPages, setTotalPages] = useState<number>(
+    hasWarmCache
+      ? prefetchedPage1!.totalPages
+      : Math.max(1, Math.ceil(initialTotalOrders / PAGE_SIZE))
+  );
+  const [loadingList, setLoadingList] = useState(!hasWarmCache);
+
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<"ALL" | "DEDUCTED" | "PENDING">("ALL");
+  const [dateRange, setDateRange] = useState<DateRangeValue>(DEFAULT_DATE_RANGE);
   const [page, setPage] = useState(1);
 
-  const selectedOrder = useMemo(
-    () => orders.find((o) => o.id === selectedOrderId) ?? null,
-    [orders, selectedOrderId]
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(
+    initialSelectedOrder ?? prefetchedPage1?.items[0] ?? null
   );
+
+  // Sync if user clicked a specific recent order from Beranda
+  useEffect(() => {
+    if (initialSelectedOrder) {
+      setSelectedOrder(initialSelectedOrder);
+    }
+  }, [initialSelectedOrder]);
+
+  // Debounce search input (250ms) so typing doesn't spam DB queries
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const fetchOrdersPage = useCallback(async () => {
+    // Use already-prefetched page 1 immediately without redundant round-trip
+    if (
+      prefetchedPage1 &&
+      page === 1 &&
+      !debouncedSearch &&
+      statusFilter === "ALL" &&
+      stockFilter === "ALL" &&
+      dateRange.preset === "ALL"
+    ) {
+      setOrders(prefetchedPage1.items);
+      setTotalCount(prefetchedPage1.totalCount);
+      setTotalPages(prefetchedPage1.totalPages);
+      setLoadingList(false);
+      setSelectedOrder((curr) => curr ?? prefetchedPage1.items[0] ?? null);
+      return;
+    }
+
+    setLoadingList(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(PAGE_SIZE),
+      });
+      if (debouncedSearch) params.set("q", debouncedSearch);
+      if (statusFilter && statusFilter !== "ALL") params.set("status", statusFilter);
+      if (stockFilter !== "ALL") params.set("stock", stockFilter);
+      const { from, to } = resolveDateRangeBounds(dateRange);
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+
+      const res = await apiRequest<AdminOrder[]>(`/api/orders?${params.toString()}`);
+      if (Array.isArray(res.data)) {
+        setOrders(res.data);
+        setTotalCount(res.paging?.totalCount ?? res.data.length);
+        setTotalPages(Math.max(1, res.paging?.totalPages ?? 1));
+        setSelectedOrder((curr) => {
+          if (curr) {
+            const refreshed = res.data!.find((o) => o.id === curr.id);
+            return refreshed ?? curr;
+          }
+          return res.data![0] ?? null;
+        });
+      }
+    } catch (err) {
+      onToast(formatApiError(err, "Gagal memuat daftar pesanan."), "error");
+    } finally {
+      setLoadingList(false);
+    }
+  }, [prefetchedPage1, page, debouncedSearch, statusFilter, stockFilter, dateRange, onToast]);
+
+  useEffect(() => {
+    fetchOrdersPage();
+  }, [fetchOrdersPage]);
 
   const [orderStatus, setOrderStatus] = useState(selectedOrder?.status ?? "PENDING_PAYMENT");
   const [orderCourier, setOrderCourier] = useState(selectedOrder?.courier ?? "");
@@ -66,6 +163,13 @@ export function OrdersTab({
     confirmLabel: string;
     tone: "primary" | "danger" | "success";
   } | null>(null);
+
+  useEffect(() => {
+    setOrderStatus(selectedOrder?.status ?? "PENDING_PAYMENT");
+    setOrderCourier(selectedOrder?.courier ?? "");
+    setOrderResi(selectedOrder?.trackingNumber ?? "");
+    setOrderError("");
+  }, [selectedOrder?.id, selectedOrder?.status, selectedOrder?.courier, selectedOrder?.trackingNumber]);
 
   const isOrderFinal = selectedOrder ? isTerminalOrderStatus(selectedOrder.status) : false;
   const allowedNextStatuses = selectedOrder
@@ -83,38 +187,16 @@ export function OrdersTab({
         orderResi.trim().toUpperCase() !== (selectedOrder.trackingNumber ?? "").trim().toUpperCase())
   );
 
+  const detailPanelRef = useRef<HTMLDivElement>(null);
+
   const handleSelectOrder = (order: AdminOrder) => {
-    onSelectOrder(order);
-    setOrderStatus(order.status);
-    setOrderCourier(order.courier ?? "");
-    setOrderResi(order.trackingNumber ?? "");
-    setOrderError("");
+    setSelectedOrder(order);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        detailPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   };
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
-      const matchQuery =
-        !q ||
-        o.orderCode.toLowerCase().includes(q) ||
-        o.customerName.toLowerCase().includes(q) ||
-        o.customerWhatsapp.toLowerCase().includes(q) ||
-        (o.trackingNumber || "").toLowerCase().includes(q) ||
-        (o.courier || "").toLowerCase().includes(q);
-      const matchStatus = statusFilter === "ALL" || o.status === statusFilter;
-      const matchStock =
-        stockFilter === "ALL" ||
-        (stockFilter === "DEDUCTED" ? o.stockDeducted : !o.stockDeducted);
-      return matchQuery && matchStatus && matchStock;
-    });
-  }, [orders, search, statusFilter, stockFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginated = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, safePage]);
 
   const submitOrderUpdate = async (
     targetStatus: string,
@@ -160,12 +242,15 @@ export function OrdersTab({
       });
 
       if (res.data) {
-        onOrdersChange((prev) =>
-          prev.map((o) => (o.id === selectedOrder.id ? res.data!.order : o))
+        const updatedOrder = res.data.order;
+        setOrders((prev) =>
+          prev.map((o) => (o.id === selectedOrder.id ? updatedOrder : o))
         );
-        setOrderStatus(res.data.order.status);
-        setOrderCourier(res.data.order.courier ?? "");
-        setOrderResi(res.data.order.trackingNumber ?? "");
+        setSelectedOrder(updatedOrder);
+        onOrderUpdated(updatedOrder);
+        setOrderStatus(updatedOrder.status);
+        setOrderCourier(updatedOrder.courier ?? "");
+        setOrderResi(updatedOrder.trackingNumber ?? "");
         const changed = res.data.updatedProducts;
         if (Array.isArray(changed) && changed.length > 0) {
           const changedMap = new Map(
@@ -271,9 +356,9 @@ export function OrdersTab({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7">
-        <div className="border-b border-[#E5E5E5] px-5 py-4">
+    <div className="grid items-start gap-6 lg:grid-cols-12">
+      <div className="flex flex-col overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7 lg:h-[calc(100vh-140px)]">
+        <div className="shrink-0 border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-[#111111]">Daftar Pesanan Masuk</h2>
@@ -281,8 +366,9 @@ export function OrdersTab({
                 Klik pesanan untuk verifikasi pembayaran &amp; input resi.
               </p>
             </div>
-            <span className="text-xs text-[#666666]">
-              {filtered.length}/{orders.length}
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#666666]">
+              {loadingList && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111111]" />}
+              {totalCount.toLocaleString("id-ID")} pesanan
             </span>
           </div>
 
@@ -328,25 +414,44 @@ export function OrdersTab({
               <option value="DEDUCTED">Stok Terpotong</option>
             </select>
           </div>
+
+          <div className="mt-2.5">
+            <DateRangeFilter
+              compact
+              value={dateRange}
+              onChange={(next) => {
+                setDateRange(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
 
-        <div className="divide-y divide-[#F0F0F0]">
-          {filtered.length === 0 ? (
+        <div className="min-h-0 flex-1 divide-y divide-[#F0F0F0] overflow-y-auto overscroll-contain">
+          {loadingList && orders.length === 0 ? (
+            <div className="space-y-3 p-5">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-16 w-full animate-pulse rounded bg-[#F7F7F7]" />
+              ))}
+            </div>
+          ) : orders.length === 0 ? (
             <div className="p-10 text-center text-xs text-[#666666]">
               <ShoppingCart className="mx-auto mb-2 h-7 w-7 text-[#CCCCCC]" />
               Tidak ada pesanan yang cocok.
             </div>
           ) : (
-            paginated.map((order) => {
-              const isSelected = order.id === selectedOrderId;
+            orders.map((order) => {
+              const isSelected = order.id === selectedOrder?.id;
               return (
                 <button
                   key={order.id}
                   type="button"
                   onClick={() => handleSelectOrder(order)}
-                  className={`flex w-full flex-col gap-2 px-5 py-4 text-left transition ${
-                    isSelected ? "bg-[#F4F4F4]" : "hover:bg-[#FAFAFA]"
-                  }`}
+                  className={`flex w-full flex-col gap-2 border-l-4 py-4 pl-4 pr-5 text-left transition ${
+                    isSelected
+                      ? "border-[#111111] bg-[#F4F4F4]"
+                      : "border-transparent hover:bg-[#FAFAFA]"
+                  } ${loadingList ? "opacity-60" : ""}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#111111]">{order.orderCode}</span>
@@ -360,6 +465,9 @@ export function OrdersTab({
                       {formatRupiah(order.totalAmount)}
                     </span>
                   </div>
+                  <p className="text-[11px] text-[#888888]">
+                    Dibuat: {formatDateTimeId(order.createdAt)}
+                  </p>
                   {order.trackingNumber && (
                     <p className="text-[11px] text-[#666666]">
                       Resi:{" "}
@@ -374,16 +482,21 @@ export function OrdersTab({
           )}
         </div>
 
-        <PaginationBar
-          currentPage={safePage}
-          totalPages={totalPages}
-          totalItems={filtered.length}
-          itemLabel="pesanan"
-          onPageChange={setPage}
-        />
+        <div className="shrink-0">
+          <PaginationBar
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={totalCount}
+            itemLabel="pesanan"
+            onPageChange={setPage}
+          />
+        </div>
       </div>
 
-      <div className="h-fit rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-5">
+      <div
+        ref={detailPanelRef}
+        className="scroll-mt-24 rounded-lg border border-[#E5E5E5] bg-white p-6 overscroll-contain lg:col-span-5 lg:h-[calc(100vh-140px)] lg:overflow-y-auto"
+      >
         {selectedOrder ? (
           <form
             onSubmit={(e) => {
@@ -408,6 +521,9 @@ export function OrdersTab({
               <h3 className="mt-0.5 text-base font-bold text-[#111111]">
                 {selectedOrder.orderCode}
               </h3>
+              <p className="mt-0.5 text-[11px] text-[#888888]">
+                Dibuat pada: {formatDateTimeId(selectedOrder.createdAt)}
+              </p>
             </div>
 
             {orderError && (

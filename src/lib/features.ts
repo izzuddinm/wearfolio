@@ -10,8 +10,8 @@ export const FEATURES = {
   skuImages: process.env.NEXT_PUBLIC_ENABLE_SKU_IMAGES === "true",
 
   /**
-   * Add-on: Dynamic Category Management in Admin + Category Filter Pills & Popular Category Hints on Storefront.
-   * Default: false (clean uncategorized product catalog + search & price/newest sorting).
+   * Dynamic Category Management in Admin + Category Filter Pills & Popular Category Hints on Storefront.
+   * Default: true (included in Base Package; set "false" in env to hide for single-category stores).
    */
-  categories: process.env.NEXT_PUBLIC_ENABLE_CATEGORIES === "true",
+  categories: process.env.NEXT_PUBLIC_ENABLE_CATEGORIES !== "false",
 } as const;

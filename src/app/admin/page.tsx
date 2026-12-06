@@ -23,6 +23,7 @@ export default async function AdminPage() {
   const [
     adminRecord,
     totalProducts,
+    totalOrders,
     newOrders,
     toShip,
     revenueAgg,
@@ -36,6 +37,7 @@ export default async function AdminPage() {
       select: { activeSessionId: true, role: true },
     }),
     prisma.product.count(),
+    prisma.order.count(),
     prisma.order.count({ where: { status: "PENDING_PAYMENT" } }),
     prisma.order.count({ where: { status: "PROCESSING" } }),
     prisma.order.aggregate({
@@ -78,6 +80,8 @@ export default async function AdminPage() {
     imageUrl: p.imageUrl,
     images: p.images.length > 0 ? p.images : [p.imageUrl],
     isActive: p.isActive,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
     skus: p.skus.map((s) => ({
       id: s.id,
       skuCode: s.skuCode,
@@ -118,6 +122,7 @@ export default async function AdminPage() {
         revenue: revenueAgg._sum.totalAmount ?? 0,
       }}
       initialRecentOrders={serializedRecentOrders}
+      initialTotalOrders={totalOrders}
       initialLowStockProducts={serializedLowStock}
       initialCategoryCount={categoryCount}
       initialSettings={initialSettings}
