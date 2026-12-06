@@ -137,9 +137,10 @@ export function AdminDashboardClient({
     let active = true;
     apiRequest<AdminOrder[]>("/api/orders?page=1&pageSize=10")
       .then((res) => {
-        if (!active || !Array.isArray(res.data)) return;
+        if (!active) return;
+        const list = Array.isArray(res.data) ? res.data : [];
         setPrefetchedOrders({
-          items: res.data,
+          items: list,
           totalCount: res.paging?.totalCount ?? initialTotalOrders,
           totalPages: Math.max(1, res.paging?.totalPages ?? Math.ceil(initialTotalOrders / 10)),
         });
@@ -207,10 +208,9 @@ export function AdminDashboardClient({
     setLoadingProducts(true);
     try {
       const res = await apiRequest<AdminProduct[]>("/api/products?all=true&page=1&pageSize=500");
-      if (Array.isArray(res.data)) {
-        setProducts(res.data.map(normalizeProduct));
-        setProductsLoaded(true);
-      }
+      const list = Array.isArray(res.data) ? res.data : [];
+      setProducts(list.map(normalizeProduct));
+      setProductsLoaded(true);
     } catch (err) {
       showToast(formatApiError(err, "Gagal memuat daftar produk."), "error");
     } finally {
@@ -260,19 +260,18 @@ export function AdminDashboardClient({
       const res = await apiRequest<
         (AdminCategory & { _count?: { products?: number } })[]
       >("/api/categories");
-      if (Array.isArray(res.data)) {
-        setCategories(
-          res.data.map((c) => ({
-            id: c.id,
-            name: c.name,
-            slug: c.slug,
-            description: c.description || "",
-            sortOrder: c.sortOrder,
-            productCount: c._count?.products ?? c.productCount ?? 0,
-          }))
-        );
-        setCategoriesLoaded(true);
-      }
+      const list = Array.isArray(res.data) ? res.data : [];
+      setCategories(
+        list.map((c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          description: c.description || "",
+          sortOrder: c.sortOrder,
+          productCount: c._count?.products ?? c.productCount ?? 0,
+        }))
+      );
+      setCategoriesLoaded(true);
     } catch (err) {
       showToast(formatApiError(err, "Gagal memuat daftar kategori."), "error");
     } finally {
