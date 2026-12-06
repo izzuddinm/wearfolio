@@ -357,8 +357,8 @@ export function OrdersTab({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-12">
-      <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7">
-        <div className="border-b border-[#E5E5E5] px-5 py-4">
+      <div className="flex flex-col overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7 lg:h-[calc(100vh-140px)]">
+        <div className="shrink-0 border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-[#111111]">Daftar Pesanan Masuk</h2>
@@ -427,7 +427,7 @@ export function OrdersTab({
           </div>
         </div>
 
-        <div className="divide-y divide-[#F0F0F0]">
+        <div className="min-h-0 flex-1 divide-y divide-[#F0F0F0] overflow-y-auto overscroll-contain">
           {loadingList && orders.length === 0 ? (
             <div className="space-y-3 p-5">
               {[1, 2, 3, 4, 5].map((i) => (
@@ -482,18 +482,20 @@ export function OrdersTab({
           )}
         </div>
 
-        <PaginationBar
-          currentPage={page}
-          totalPages={totalPages}
-          totalItems={totalCount}
-          itemLabel="pesanan"
-          onPageChange={setPage}
-        />
+        <div className="shrink-0">
+          <PaginationBar
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={totalCount}
+            itemLabel="pesanan"
+            onPageChange={setPage}
+          />
+        </div>
       </div>
 
       <div
         ref={detailPanelRef}
-        className="h-fit scroll-mt-24 rounded-lg border border-[#E5E5E5] bg-white p-6 lg:sticky lg:top-[92px] lg:col-span-5 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto overscroll-contain"
+        className="scroll-mt-24 rounded-lg border border-[#E5E5E5] bg-white p-6 overscroll-contain lg:col-span-5 lg:h-[calc(100vh-140px)] lg:overflow-y-auto"
       >
         {selectedOrder ? (
           <form
