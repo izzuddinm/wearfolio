@@ -649,7 +649,7 @@ export function AdminDashboardClient({
             : `Produk "${pendingToggleProduct?.name ?? ""}" akan ditampilkan kembali di halaman toko publik.`
         }
         confirmLabel={pendingToggleProduct?.isActive ? "Ya, Nonaktifkan" : "Ya, Aktifkan"}
-        tone={pendingToggleProduct?.isActive ? "primary" : "success"}
+        tone={pendingToggleProduct?.isActive ? "danger" : "success"}
         loading={Boolean(togglingProductId)}
         onCancel={() => setPendingToggleProduct(null)}
         onConfirm={confirmToggleProductActive}
