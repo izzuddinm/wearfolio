@@ -78,6 +78,7 @@ export default async function AdminPage() {
     imageUrl: p.imageUrl,
     images: p.images.length > 0 ? p.images : [p.imageUrl],
     isActive: p.isActive,
+    createdAt: p.createdAt.toISOString(),
     skus: p.skus.map((s) => ({
       id: s.id,
       skuCode: s.skuCode,

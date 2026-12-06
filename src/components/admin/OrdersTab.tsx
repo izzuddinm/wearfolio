@@ -2,11 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { Package, Search, ShoppingCart } from "lucide-react";
-import { formatRupiah } from "@/lib/format";
+import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { OrderStatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import {
+  DateRangeFilter,
+  DEFAULT_DATE_RANGE,
+  matchesDateRange,
+  type DateRangeValue,
+} from "@/components/ui/DateRangeFilter";
 import {
   getAllowedNextStatuses,
   isTerminalOrderStatus,
@@ -45,6 +51,7 @@ export function OrdersTab({
 }: OrdersTabProps) {
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<"ALL" | "DEDUCTED" | "PENDING">("ALL");
+  const [dateRange, setDateRange] = useState<DateRangeValue>(DEFAULT_DATE_RANGE);
   const [page, setPage] = useState(1);
 
   const selectedOrder = useMemo(
@@ -105,9 +112,10 @@ export function OrdersTab({
       const matchStock =
         stockFilter === "ALL" ||
         (stockFilter === "DEDUCTED" ? o.stockDeducted : !o.stockDeducted);
-      return matchQuery && matchStatus && matchStock;
+      const matchDate = matchesDateRange(o.createdAt, dateRange);
+      return matchQuery && matchStatus && matchStock && matchDate;
     });
-  }, [orders, search, statusFilter, stockFilter]);
+  }, [orders, search, statusFilter, stockFilter, dateRange]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -328,6 +336,17 @@ export function OrdersTab({
               <option value="DEDUCTED">Stok Terpotong</option>
             </select>
           </div>
+
+          <div className="mt-2.5">
+            <DateRangeFilter
+              compact
+              value={dateRange}
+              onChange={(next) => {
+                setDateRange(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
 
         <div className="divide-y divide-[#F0F0F0]">
@@ -360,6 +379,9 @@ export function OrdersTab({
                       {formatRupiah(order.totalAmount)}
                     </span>
                   </div>
+                  <p className="text-[11px] text-[#888888]">
+                    Dibuat: {formatDateTimeId(order.createdAt)}
+                  </p>
                   {order.trackingNumber && (
                     <p className="text-[11px] text-[#666666]">
                       Resi:{" "}
@@ -408,6 +430,9 @@ export function OrdersTab({
               <h3 className="mt-0.5 text-base font-bold text-[#111111]">
                 {selectedOrder.orderCode}
               </h3>
+              <p className="mt-0.5 text-[11px] text-[#888888]">
+                Dibuat pada: {formatDateTimeId(selectedOrder.createdAt)}
+              </p>
             </div>
 
             {orderError && (

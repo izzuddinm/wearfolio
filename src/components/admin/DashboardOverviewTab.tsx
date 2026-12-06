@@ -1,14 +1,22 @@
 "use client";
 
-import { formatRupiah } from "@/lib/format";
+import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { OrderStatusBadge, StockBadge } from "@/components/ui/StatusBadge";
+import {
+  DateRangeFilter,
+  getDateRangeLabel,
+  type DateRangeValue,
+} from "@/components/ui/DateRangeFilter";
 import type { AdminKpis, AdminOrder, AdminProduct } from "./types";
 
 interface DashboardOverviewTabProps {
   kpis: AdminKpis;
   orders: AdminOrder[];
   products: AdminProduct[];
+  dateRange: DateRangeValue;
+  loadingDateRange?: boolean;
+  onDateRangeChange: (next: DateRangeValue) => void;
   onGoToProducts: (stockFilter?: "ALL" | "LOW") => void;
   onGoToOrders: (statusFilter?: string, order?: AdminOrder) => void;
   onEditProduct: (product: AdminProduct) => void;
@@ -18,14 +26,25 @@ export function DashboardOverviewTab({
   kpis,
   orders,
   products,
+  dateRange,
+  loadingDateRange = false,
+  onDateRangeChange,
   onGoToProducts,
   onGoToOrders,
   onEditProduct,
 }: DashboardOverviewTabProps) {
   const lowStockProducts = products.filter((p) => p.stock <= 10).slice(0, 5);
+  const periodLabel = getDateRangeLabel(dateRange);
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DateRangeFilter value={dateRange} onChange={onDateRangeChange} />
+        {loadingDateRange && (
+          <span className="text-xs font-medium text-[#666666]">Memuat data periode...</span>
+        )}
+      </div>
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <button
           type="button"
@@ -59,7 +78,7 @@ export function DashboardOverviewTab({
           <p className="mt-2 text-xl font-bold text-[#111111] sm:text-2xl">
             {formatRupiah(kpis.revenue)}
           </p>
-          <p className="mt-1 text-[11px] text-[#888888]">Pesanan aktif</p>
+          <p className="mt-1 text-[11px] text-[#888888]">Pesanan aktif ({periodLabel})</p>
         </div>
       </div>
 
@@ -85,7 +104,9 @@ export function DashboardOverviewTab({
               >
                 <div>
                   <p className="text-xs font-bold text-[#111111]">{order.orderCode}</p>
-                  <p className="text-[11px] text-[#666666]">{order.customerName}</p>
+                  <p className="text-[11px] text-[#666666]">
+                    {order.customerName} • {formatDateTimeId(order.createdAt)}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="text-xs font-semibold text-[#111111]">

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Pencil, Search, Trash2 } from "lucide-react";
-import { formatRupiah } from "@/lib/format";
+import { formatDateShortId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import type { AdminCategory, AdminProduct } from "./types";
@@ -200,6 +200,7 @@ export function ProductsTab({
                         <p className="font-semibold text-[#111111]">{product.name}</p>
                         <p className="text-[11px] text-[#666666]">
                           SPU: {product.spuCode || "-"} • {product.images.length} foto
+                          {product.createdAt ? ` • Dibuat ${formatDateShortId(product.createdAt)}` : ""}
                         </p>
                       </div>
                     </div>

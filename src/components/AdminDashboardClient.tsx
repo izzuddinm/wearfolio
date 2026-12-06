@@ -9,6 +9,11 @@ import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { AdminSidebar } from "./admin/AdminSidebar";
 import { ConfirmModal } from "./ui/ConfirmModal";
+import {
+  DEFAULT_DATE_RANGE,
+  matchesDateRange,
+  type DateRangeValue,
+} from "./ui/DateRangeFilter";
 import { DashboardOverviewTab } from "./admin/DashboardOverviewTab";
 import { ProductsTab } from "./admin/ProductsTab";
 import { CategoriesTab } from "./admin/CategoriesTab";
@@ -135,6 +140,7 @@ export function AdminDashboardClient({
   );
   const [selectedOrderId, setSelectedOrderId] = useState<string>(initialRecentOrders[0]?.id ?? "");
   const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
+  const [dashboardDateRange, setDashboardDateRange] = useState<DateRangeValue>(DEFAULT_DATE_RANGE);
 
   // Product modal state
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -223,12 +229,18 @@ export function AdminDashboardClient({
     }
   }, [activeTab, ensureProductsLoaded, ensureOrdersLoaded, ensureCategoriesLoaded]);
 
+  const filteredDashboardOrders = useMemo(() => {
+    if (dashboardDateRange.preset === "ALL") return orders;
+    return orders.filter((o) => matchesDateRange(o.createdAt, dashboardDateRange));
+  }, [orders, dashboardDateRange]);
+
   const kpis = useMemo<AdminKpis>(() => {
     const totalProducts = productsLoaded ? products.length : initialKpis.totalProducts;
-    if (ordersLoaded) {
-      const newOrders = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
-      const toShip = orders.filter((o) => o.status === "PROCESSING").length;
-      const revenue = orders
+    if (ordersLoaded || dashboardDateRange.preset !== "ALL") {
+      const list = filteredDashboardOrders;
+      const newOrders = list.filter((o) => o.status === "PENDING_PAYMENT").length;
+      const toShip = list.filter((o) => o.status === "PROCESSING").length;
+      const revenue = list
         .filter((o) => o.status !== "CANCELLED")
         .reduce((sum, o) => sum + o.totalAmount, 0);
       return { totalProducts, newOrders, toShip, revenue };
@@ -239,7 +251,14 @@ export function AdminDashboardClient({
       toShip: initialKpis.toShip,
       revenue: initialKpis.revenue,
     };
-  }, [productsLoaded, products.length, ordersLoaded, orders, initialKpis]);
+  }, [
+    productsLoaded,
+    products.length,
+    ordersLoaded,
+    dashboardDateRange.preset,
+    filteredDashboardOrders,
+    initialKpis,
+  ]);
 
   const handleLogout = () => {
     setLogoutModalOpen(true);
@@ -464,8 +483,16 @@ export function AdminDashboardClient({
           {activeTab === "dashboard" && (
             <DashboardOverviewTab
               kpis={kpis}
-              orders={orders}
+              orders={filteredDashboardOrders}
               products={products}
+              dateRange={dashboardDateRange}
+              loadingDateRange={loadingOrders && dashboardDateRange.preset !== "ALL"}
+              onDateRangeChange={(next) => {
+                setDashboardDateRange(next);
+                if (next.preset !== "ALL") {
+                  ensureOrdersLoaded();
+                }
+              }}
               onGoToProducts={(stockFilter = "ALL") => {
                 setProductStockFilter(stockFilter);
                 setActiveTab("products");
