@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Package, Search, ShoppingCart } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { apiRequest, formatApiError } from "@/lib/api-client";
@@ -187,8 +187,15 @@ export function OrdersTab({
         orderResi.trim().toUpperCase() !== (selectedOrder.trackingNumber ?? "").trim().toUpperCase())
   );
 
+  const detailPanelRef = useRef<HTMLDivElement>(null);
+
   const handleSelectOrder = (order: AdminOrder) => {
     setSelectedOrder(order);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        detailPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   };
 
   const submitOrderUpdate = async (
@@ -349,7 +356,7 @@ export function OrdersTab({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid items-start gap-6 lg:grid-cols-12">
       <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7">
         <div className="border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex items-center justify-between gap-2">
@@ -440,8 +447,10 @@ export function OrdersTab({
                   key={order.id}
                   type="button"
                   onClick={() => handleSelectOrder(order)}
-                  className={`flex w-full flex-col gap-2 px-5 py-4 text-left transition ${
-                    isSelected ? "bg-[#F4F4F4]" : "hover:bg-[#FAFAFA]"
+                  className={`flex w-full flex-col gap-2 border-l-4 py-4 pl-4 pr-5 text-left transition ${
+                    isSelected
+                      ? "border-[#111111] bg-[#F4F4F4]"
+                      : "border-transparent hover:bg-[#FAFAFA]"
                   } ${loadingList ? "opacity-60" : ""}`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -482,7 +491,10 @@ export function OrdersTab({
         />
       </div>
 
-      <div className="h-fit rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-5">
+      <div
+        ref={detailPanelRef}
+        className="h-fit scroll-mt-24 rounded-lg border border-[#E5E5E5] bg-white p-6 lg:sticky lg:top-[92px] lg:col-span-5 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto overscroll-contain"
+      >
         {selectedOrder ? (
           <form
             onSubmit={(e) => {
