@@ -436,21 +436,22 @@ export function OrdersTab({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 divide-y divide-[#F0F0F0] overflow-y-auto overscroll-contain">
+        <div className="min-h-0 flex-1 divide-y divide-[#F4F4F5] overflow-y-auto overscroll-contain">
           {loadingList && orders.length === 0 ? (
             <div className="space-y-3 p-5">
               {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-16 w-full animate-pulse rounded bg-[#F7F7F7]" />
+                <div key={i} className="h-16 w-full animate-pulse rounded-lg bg-[#F8F9FA]" />
               ))}
             </div>
           ) : orders.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#666666]">
-              <ShoppingCart className="mx-auto mb-2 h-7 w-7 text-[#CCCCCC]" />
+            <div className="p-10 text-center text-xs text-[#71717A]">
+              <ShoppingCart className="mx-auto mb-2 h-7 w-7 text-[#D4D4D8]" />
               Tidak ada pesanan yang cocok.
             </div>
           ) : (
             orders.map((order) => {
               const isSelected = order.id === selectedOrder?.id;
+              const firstItem = order.items[0];
               return (
                 <button
                   key={order.id}
@@ -458,14 +459,25 @@ export function OrdersTab({
                   onClick={() => handleSelectOrder(order)}
                   className={`group flex w-full cursor-pointer items-center justify-between gap-3 border-l-2 py-3.5 pl-4 pr-4 text-left transition-colors ${
                     isSelected
-                      ? "border-[#18181B] bg-[#F4F4F5]/90"
-                      : "border-transparent bg-white hover:bg-[#F7F7F8]"
+                      ? "border-[#18181B] bg-[#F8F9FA]"
+                      : "border-transparent bg-white hover:bg-[#F8F9FA]"
                   } ${loadingList ? "opacity-60" : ""}`}
                 >
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  {firstItem?.productImage ? (
+                    <img
+                      src={firstItem.productImage}
+                      alt={firstItem.productName}
+                      className="h-10 w-10 shrink-0 rounded-md bg-[#F4F4F5] object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#F4F4F5] text-[#71717A]">
+                      <Package className="h-4 w-4" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold tracking-tight text-[#18181B]">
-                        {order.orderCode}
+                        #{order.orderCode}
                       </span>
                       <OrderStatusBadge status={order.status} />
                     </div>

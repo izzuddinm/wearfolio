@@ -87,9 +87,9 @@ export function PaginationBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3">
-      <span className="text-xs text-[#666666]">
-        Halaman {currentPage} dari {totalPages} ({totalItems} {itemLabel})
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEFF1] bg-[#F8F9FA] px-5 py-3">
+      <span className="text-xs text-[#71717A]">
+        Halaman {currentPage} dari {totalPages} ({totalItems.toLocaleString("id-ID")} {itemLabel})
       </span>
       <div className="flex flex-wrap items-center gap-1.5">
         <button

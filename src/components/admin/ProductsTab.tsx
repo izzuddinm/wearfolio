@@ -300,46 +300,46 @@ export function ProductsTab({
 
       {/* Desktop table */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#666666]">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-[#EFEFF1] bg-[#F8F9FA] text-[11px] font-medium text-[#71717A]">
             <tr>
-              <th className="px-5 py-3.5">Produk &amp; SPU</th>
-              {FEATURES.categories && <th className="px-5 py-3.5">Kategori</th>}
-              <th className="px-5 py-3.5">Harga Mulai</th>
-              <th className="px-5 py-3.5">SKU &amp; Total Stok</th>
-              <th className="px-5 py-3.5">Status</th>
-              <th className="px-5 py-3.5 text-right">Aksi</th>
+              <th className="px-5 py-3">Produk &amp; SPU</th>
+              {FEATURES.categories && <th className="px-5 py-3">Kategori</th>}
+              <th className="px-5 py-3">Harga Mulai</th>
+              <th className="px-5 py-3">SKU &amp; Total Stok</th>
+              <th className="px-5 py-3">Status</th>
+              <th className="px-5 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0F0F0]">
+          <tbody className="divide-y divide-[#F4F4F5]">
             {filtered.length === 0 ? (
               <tr>
                 <td
                   colSpan={FEATURES.categories ? 6 : 5}
-                  className="px-5 py-12 text-center text-xs text-[#666666]"
+                  className="px-5 py-12 text-center text-xs text-[#71717A]"
                 >
                   Tidak ada produk yang cocok.
                 </td>
               </tr>
             ) : (
               paginated.map((product) => (
-                <tr key={product.id} className="hover:bg-[#FAFAFA]">
+                <tr key={product.id} className="transition-colors hover:bg-[#F8F9FA]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="h-11 w-11 rounded-md border border-[#E5E5E5] object-cover"
+                        className="h-10 w-10 shrink-0 rounded-md bg-[#F4F4F5] object-cover"
                       />
                       <div>
                         <button
                           type="button"
                           onClick={() => onViewDetail(product)}
-                          className="text-left font-semibold text-[#111111] hover:underline"
+                          className="text-left text-xs font-semibold text-[#18181B] hover:underline"
                         >
                           {product.name}
                         </button>
-                        <p className="flex flex-wrap items-center gap-1 text-[11px] text-[#666666]">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-[#71717A]">
                           <span className="inline-flex items-center gap-0.5">
                             SPU: {product.spuCode || "-"}
                             {product.spuCode && (
@@ -354,11 +354,11 @@ export function ProductsTab({
                     </div>
                   </td>
                   {FEATURES.categories && (
-                    <td className="px-5 py-3.5 text-xs font-medium text-[#555555]">
+                    <td className="px-5 py-3.5 text-xs font-medium text-[#52525B]">
                       {product.category}
                     </td>
                   )}
-                  <td className="px-5 py-3.5 text-xs font-bold text-[#111111]">
+                  <td className="px-5 py-3.5 text-xs font-semibold tabular-nums text-[#18181B]">
                     {formatRupiah(product.price)}
                   </td>
                   <td className="px-5 py-3.5 text-xs text-[#333333]">

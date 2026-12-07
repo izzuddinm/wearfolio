@@ -247,16 +247,18 @@ export function CategoriesTab({
               <th className="px-5 py-3.5 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0F0F0]">
+          <tbody className="divide-y divide-[#F4F4F5]">
             {categories.map((cat) => {
               const isEditing = editingCatId === cat.id;
               return (
                 <tr
                   key={cat.id}
-                  className={isEditing ? "bg-[#F4F4F4]" : "hover:bg-[#FAFAFA]"}
+                  className={`transition-colors ${
+                    isEditing ? "bg-[#F8F9FA]" : "hover:bg-[#F8F9FA]"
+                  }`}
                 >
                   <td className="px-5 py-3.5">
-                    <p className="font-semibold text-[#111111]">{cat.name}</p>
+                    <p className="text-xs font-semibold text-[#18181B]">{cat.name}</p>
                     {cat.description && (
                       <p className="text-xs text-[#666666]">{cat.description}</p>
                     )}
