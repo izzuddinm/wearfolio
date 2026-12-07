@@ -41,14 +41,14 @@ export function ConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
     >
-      <div className="w-full max-w-sm rounded-lg border border-[#E5E5E5] bg-white p-6 shadow-2xl">
+      <div className="w-full max-w-sm rounded-xl border border-[#EFEFF1] bg-white p-6 shadow-2xl">
         <div className="flex items-start gap-3">
           {icon && <div className="shrink-0">{icon}</div>}
           <div>
-            <h2 className="text-base font-bold text-[#111111]">{title}</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#666666]">{description}</p>
+            <h2 className="text-base font-bold text-[#18181B]">{title}</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#71717A]">{description}</p>
           </div>
         </div>
 
@@ -57,7 +57,7 @@ export function ConfirmModal({
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="rounded-md border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B] disabled:opacity-50"
+            className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B] disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -65,7 +65,7 @@ export function ConfirmModal({
             type="button"
             disabled={loading}
             onClick={onConfirm}
-            className={`rounded-md px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50 ${TONE_CLASS[tone]}`}
+            className={`rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-50 ${TONE_CLASS[tone]}`}
           >
             {loading ? loadingLabel : confirmLabel}
           </button>
