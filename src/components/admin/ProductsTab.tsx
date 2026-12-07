@@ -243,24 +243,24 @@ export function ProductsTab({
                   aria-checked={product.isActive}
                   disabled={togglingProductId === product.id}
                   onClick={() => onToggleActive(product)}
-                  className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition disabled:opacity-60 ${
+                  className={`inline-flex min-w-[94px] touch-manipulation select-none items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition-colors disabled:opacity-60 ${
                     product.isActive
-                      ? "border-emerald-200 bg-emerald-50/50 text-emerald-700"
-                      : "border-red-200 bg-red-50/60 text-red-700"
+                      ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
+                      : "border-red-200 bg-red-50/70 text-red-700"
                   }`}
                 >
                   <span
-                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                    className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
                       product.isActive ? "bg-emerald-600" : "bg-red-500"
                     }`}
                   >
                     <span
-                      className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
-                        product.isActive ? "translate-x-3.5" : "translate-x-0.5"
+                      className={`block h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200 will-change-transform ${
+                        product.isActive ? "translate-x-3" : "translate-x-0"
                       }`}
                     />
                   </span>
-                  <span>
+                  <span className="flex-1 text-left">
                     {togglingProductId === product.id
                       ? "..."
                       : product.isActive
@@ -404,24 +404,28 @@ export function ProductsTab({
                           ? "Klik untuk nonaktifkan produk"
                           : "Klik untuk aktifkan produk"
                       }
-                      className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition disabled:cursor-wait disabled:opacity-60 ${
+                      className={`inline-flex min-w-[94px] touch-manipulation select-none items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${
                         product.isActive
-                          ? "border-emerald-200 bg-emerald-50/50 hover:border-emerald-500"
-                          : "border-red-200 bg-red-50/60 hover:border-red-400"
+                          ? "border-emerald-200 bg-emerald-50/70 hover:border-emerald-400"
+                          : "border-red-200 bg-red-50/70 hover:border-red-400"
                       }`}
                     >
                       <span
-                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                        className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
                           product.isActive ? "bg-emerald-600" : "bg-red-500"
                         }`}
                       >
                         <span
-                          className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
-                            product.isActive ? "translate-x-3.5" : "translate-x-0.5"
+                          className={`block h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200 will-change-transform ${
+                            product.isActive ? "translate-x-3" : "translate-x-0"
                           }`}
                         />
                       </span>
-                      <span className={product.isActive ? "text-emerald-700" : "text-red-700"}>
+                      <span
+                        className={`flex-1 text-left ${
+                          product.isActive ? "text-emerald-700" : "text-red-700"
+                        }`}
+                      >
                         {togglingProductId === product.id
                           ? "..."
                           : product.isActive
