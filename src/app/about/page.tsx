@@ -18,86 +18,96 @@ export default async function AboutPage() {
   }
 
   const waUrl = `https://wa.me/${normalizeWhatsappNumber(settings.whatsappNumber)}`;
+  const igHandle = settings.instagramHandle.trim();
+  const igClean = igHandle.replace(/^@/, "");
+  const igUrl = igClean ? `https://instagram.com/${igClean}` : "";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F7F7F7]">
+    <div className="flex min-h-dvh flex-col bg-white">
       <Navbar storeName={settings.storeName} />
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-4 py-12 sm:px-6 lg:px-10">
-        <div className="rounded-xl border border-[#E5E5E5] bg-white p-6 sm:p-10 lg:p-12">
-          <div className="grid gap-10 lg:grid-cols-12">
-            <div className="flex flex-col justify-between lg:col-span-7">
-              <div>
-                <p className="text-xs font-semibold tracking-[0.16em] text-[#666666] uppercase">
-                  Tentang Kami
-                </p>
-                <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
-                  {settings.storeName}
-                </h1>
-                <p className="mt-4 text-sm leading-relaxed text-[#555555] sm:text-base">
-                  {settings.aboutDescription}
-                </p>
-              </div>
+      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-4 py-14 sm:px-6 lg:px-10 lg:py-20">
+        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+          {/* Editorial Story */}
+          <div className="lg:col-span-7">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-[#71717A] uppercase">
+              Tentang Kami
+            </p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#18181B] sm:text-5xl">
+              {settings.storeName}
+            </h1>
+            <p className="mt-6 max-w-xl whitespace-pre-line text-sm leading-7 text-[#52525B] sm:text-base sm:leading-8">
+              {settings.aboutDescription}
+            </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-                >
-                  Lihat Katalog Produk
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <a
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-md border border-[#E5E5E5] bg-white px-5 py-2.5 text-xs font-semibold text-[#111111] transition hover:border-[#111111]"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  Hubungi via WhatsApp
-                </a>
-              </div>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-md bg-[#18181B] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+              >
+                Lihat Katalog
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-5 py-2.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F7F6F3]"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                Hubungi WhatsApp
+              </a>
             </div>
+          </div>
 
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-              <div className="flex items-start gap-3.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
+          {/* Warm-stone Info Sheet (no nested boxes) */}
+          <div className="rounded-lg bg-[#FAF9F6] p-6 sm:p-8 lg:col-span-5">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#71717A] uppercase">
+              Informasi Toko
+            </p>
+
+            <dl className="mt-5 divide-y divide-[#EAE8E3]">
+              <div className="flex items-start gap-3.5 pb-4">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#71717A]" />
                 <div>
-                  <p className="text-xs font-semibold text-[#111111]">Lokasi Toko</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#666666]">
+                  <dt className="text-xs font-medium text-[#71717A]">Lokasi</dt>
+                  <dd className="mt-1 text-sm font-medium text-[#18181B]">
                     {settings.storeLocation}
-                  </p>
+                  </dd>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
+              <div className="flex items-start gap-3.5 py-4">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#71717A]" />
                 <div>
-                  <p className="text-xs font-semibold text-[#111111]">Jam Operasional</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#666666]">
+                  <dt className="text-xs font-medium text-[#71717A]">Jam Operasional</dt>
+                  <dd className="mt-1 text-sm font-medium text-[#18181B]">
                     {settings.operationalHours}
-                  </p>
+                  </dd>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4 sm:col-span-2 lg:col-span-1">
-                <div className="flex items-center gap-3.5">
-                  <AtSign className="h-4 w-4 shrink-0 text-[#111111]" />
-                  <div>
-                    <p className="text-xs font-semibold text-[#111111]">Instagram</p>
-                    <p className="mt-0.5 text-xs text-[#666666]">{settings.instagramHandle}</p>
-                  </div>
+              <div className="flex items-start gap-3.5 pt-4">
+                <AtSign className="mt-0.5 h-4 w-4 shrink-0 text-[#71717A]" />
+                <div>
+                  <dt className="text-xs font-medium text-[#71717A]">Instagram</dt>
+                  <dd className="mt-1 text-sm font-medium text-[#18181B]">
+                    {igUrl ? (
+                      <a
+                        href={igUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-[#D4D2CC] underline-offset-4 transition hover:decoration-[#18181B]"
+                      >
+                        {igHandle}
+                      </a>
+                    ) : (
+                      igHandle || "-"
+                    )}
+                  </dd>
                 </div>
-                <a
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#111111] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" /> Chat WA
-                </a>
               </div>
-            </div>
+            </dl>
           </div>
         </div>
       </main>

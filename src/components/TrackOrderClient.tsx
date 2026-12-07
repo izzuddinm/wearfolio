@@ -119,17 +119,21 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="rounded-lg border border-[#E5E5E5] bg-white p-6 sm:p-8">
-        <h1 className="text-2xl font-bold tracking-tight text-[#111111]">Lacak Pesanan</h1>
-        <p className="mt-1 text-sm text-[#666666]">
-          Masukkan Kode Pesanan Anda (hanya huruf dan angka, contoh:{" "}
-          <span className="font-semibold text-[#111111]">WF261206K7M4P9</span>) untuk memantau
-          status pesanan dan info nomor resi pengiriman.
+      {/* Clean editorial header + unified search bar (no outer card box) */}
+      <div className="text-center">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-[#71717A] uppercase">
+          Status Pengiriman
+        </p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
+          Lacak Pesanan
+        </h1>
+        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#71717A] sm:text-sm">
+          Masukkan Kode Pesanan Anda untuk melihat progres transaksi dan nomor resi pengiriman.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 flex gap-2">
+        <form onSubmit={handleSubmit} className="mt-6 flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
             <input
               type="text"
               value={code}
@@ -137,14 +141,14 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 setCode(e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase())
               }
               maxLength={30}
-              placeholder="Masukkan Kode Pesanan (mis. WF261206K7M4P9)"
-              className="w-full rounded-md border border-[#E5E5E5] bg-[#F7F7F7] py-2.5 pl-10 pr-4 text-sm font-medium uppercase placeholder:normal-case focus:border-[#111111] focus:bg-white focus:outline-none"
+              placeholder="Contoh: WF261206K7M4P9"
+              className="w-full rounded-md border border-[#E4E4E7] bg-[#FAF9F6] py-2.5 pl-10 pr-4 text-sm font-medium uppercase text-[#18181B] placeholder:font-normal placeholder:normal-case placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-[#111111] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-50"
+            className="rounded-md bg-[#18181B] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-50"
           >
             {loading ? "Mencari..." : "Lacak"}
           </button>
@@ -157,9 +161,9 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
       </div>
 
       {order && statusMeta && (
-        <div className="mt-5 space-y-5">
+        <div className="mt-10 divide-y divide-[#EAE8E3] overflow-hidden rounded-lg border border-[#EAE8E3] bg-white">
           {/* Status & Progress Stepper */}
-          <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
+          <div className="p-6 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs text-[#666666]">Kode Pesanan</p>
@@ -252,11 +256,11 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
             )}
           </div>
 
-          {/* Shipping & Resi Card */}
-          <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
+          {/* Shipping & Resi Section */}
+          <div className="p-6 sm:p-7">
             <div className="flex items-center gap-2">
-              <Truck className="h-4 w-4 text-[#111111]" />
-              <h2 className="text-sm font-bold text-[#111111]">Informasi Pengiriman & Resi</h2>
+              <Truck className="h-4 w-4 text-[#71717A]" />
+              <h2 className="text-sm font-semibold text-[#18181B]">Informasi Pengiriman &amp; Resi</h2>
             </div>
 
             {order.status === "CANCELLED" ? (
@@ -264,7 +268,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 Pengiriman dibatalkan karena pesanan berstatus Dibatalkan.
               </p>
             ) : order.trackingNumber ? (
-              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md border border-[#E5E5E5] bg-[#F7F7F7] p-4 sm:flex-row sm:items-center">
+              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md bg-[#FAF9F6] p-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-xs text-[#666666]">Kurir Ekspedisi</p>
                   <p className="text-sm font-semibold text-[#111111]">
@@ -315,7 +319,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
             const activePm =
               methods.find((m) => m.id === selectedPayId) || methods[0] || null;
             return (
-              <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
+              <div className="p-6 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-sm font-bold text-[#111111]">Belum Melakukan Pembayaran?</p>
@@ -401,10 +405,10 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
           })()}
 
           {/* Ordered Items */}
-          <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
+          <div className="p-6 sm:p-7">
             <div className="flex items-center gap-2">
-              <Package className="h-4 w-4 text-[#111111]" />
-              <h2 className="text-sm font-bold text-[#111111]">Detail Produk</h2>
+              <Package className="h-4 w-4 text-[#71717A]" />
+              <h2 className="text-sm font-semibold text-[#18181B]">Detail Produk</h2>
             </div>
             <ul className="mt-3 divide-y divide-[#F0F0F0]">
               {order.items.map((item) => (
