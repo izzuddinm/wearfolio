@@ -65,14 +65,14 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
-        <div className="border-b border-[#E5E5E5] pb-4">
-          <h2 className="text-base font-bold text-[#111111]">
+    <form onSubmit={handleSave} className="space-y-5">
+      <div className="rounded-xl border border-[#EFEFF1] bg-white p-6">
+        <div className="border-b border-[#EFEFF1] pb-4">
+          <h2 className="text-sm font-semibold text-[#18181B]">
             Identitas Toko &amp; Tentang Kami
           </h2>
-          <p className="mt-0.5 text-xs text-[#666666]">
-            Informasi ini tampil di header, footer, dan bagian Tentang Kami di halaman depan.
+          <p className="mt-0.5 text-xs text-[#71717A]">
+            Informasi ini tampil di header, footer, dan halaman Tentang Kami.
           </p>
         </div>
 
@@ -158,11 +158,11 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
         </div>
       </div>
 
-      <div className="rounded-lg border border-[#E5E5E5] bg-white p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+      <div className="rounded-xl border border-[#EFEFF1] bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFF1] pb-4">
           <div>
-            <h2 className="text-base font-bold text-[#111111]">
-              Metode Pembayaran (QRIS, E-Wallet, Transfer Bank &amp; Lainnya)
+            <h2 className="text-sm font-semibold text-[#18181B]">
+              Metode Pembayaran (QRIS, Dompet Digital, Transfer Bank &amp; Lainnya)
             </h2>
             <p className="mt-0.5 text-xs text-[#666666]">
               Tambahkan channel pembayaran apa saja (QRIS, GoPay, OVO, DANA, ShopeePay, BCA,

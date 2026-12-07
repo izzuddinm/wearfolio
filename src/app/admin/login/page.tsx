@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock, ShoppingBag } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { Toast } from "@/components/ui/Toast";
 
@@ -57,13 +57,16 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F7F7] px-4">
-      <div className="w-full max-w-md rounded-lg border border-[#E5E5E5] bg-white p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F9FA] px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-[#EFEFF1] bg-white p-8 shadow-xs">
         <div className="mb-6 text-center">
-          <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#18181B] text-[#DDF4A6]">
+            <ShoppingBag className="h-5 w-5" />
+          </span>
+          <p className="mt-3 text-xs font-bold tracking-[0.16em] text-[#71717A] uppercase">
             WEARFOLIO
           </p>
-          <h1 className="mt-2 text-xl font-bold text-[#18181B]">Masuk ke Portal Admin</h1>
+          <h1 className="mt-1.5 text-xl font-bold text-[#18181B]">Masuk ke Portal Admin</h1>
           <p className="mt-1 text-xs text-[#71717A]">
             Kelola produk, stok, dan pesanan toko dari satu tempat.
           </p>

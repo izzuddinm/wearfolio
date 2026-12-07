@@ -87,10 +87,10 @@ export function ProductsTab({
   );
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
-      <div className="flex flex-col gap-3 border-b border-[#E5E5E5] bg-[#F7F7F7] p-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="overflow-hidden rounded-xl border border-[#EFEFF1] bg-white">
+      <div className="flex flex-col gap-3 border-b border-[#EFEFF1] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
           <input
             type="search"
             value={search}
@@ -98,8 +98,8 @@ export function ProductsTab({
               onSearchChange(e.target.value);
               setPage(1);
             }}
-            placeholder="Cari nama produk, kode SPU, atau SKU..."
-            className="w-full rounded-md border border-[#E5E5E5] bg-white py-2 pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+            placeholder="Cari nama produk, SPU, SKU, atau warna..."
+            className="w-full rounded-lg border border-[#E4E4E7] bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -111,7 +111,7 @@ export function ProductsTab({
                 onCatFilterChange(e.target.value);
                 setPage(1);
               }}
-              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
             >
               <option value="ALL">Semua Kategori</option>
               {categories.map((cat) => (
@@ -128,7 +128,7 @@ export function ProductsTab({
               onStatusFilterChange(e.target.value as "ALL" | "ACTIVE" | "DRAFT");
               setPage(1);
             }}
-            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="ALL">Semua Status</option>
             <option value="ACTIVE">Aktif</option>
@@ -141,7 +141,7 @@ export function ProductsTab({
               onStockFilterChange(e.target.value as "ALL" | "IN_STOCK" | "LOW" | "OUT");
               setPage(1);
             }}
-            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="ALL">Semua Stok</option>
             <option value="IN_STOCK">Tersedia (&gt; 0)</option>
@@ -159,13 +159,13 @@ export function ProductsTab({
                 onStockFilterChange("ALL");
                 setPage(1);
               }}
-              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs font-medium text-[#666666] hover:border-[#111111] hover:text-[#111111]"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
             >
               Atur Ulang
             </button>
           )}
 
-          <span className="ml-auto text-xs text-[#666666]">
+          <span className="ml-auto rounded-md bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-medium text-[#52525B]">
             {filtered.length}/{products.length} produk
           </span>
         </div>

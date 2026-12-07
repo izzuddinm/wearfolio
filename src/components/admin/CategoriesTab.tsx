@@ -152,20 +152,20 @@ export function CategoriesTab({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid gap-5 lg:grid-cols-12">
       <form
         ref={formRef}
         onSubmit={handleSave}
-        className={`h-fit rounded-lg border bg-white p-6 transition lg:col-span-5 ${
-          editingCatId ? "border-[#111111]" : "border-[#E5E5E5]"
+        className={`h-fit rounded-xl border bg-white p-6 transition lg:col-span-5 ${
+          editingCatId ? "border-[#18181B]" : "border-[#EFEFF1]"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#111111]">
+          <h2 className="text-sm font-semibold text-[#18181B]">
             {editingCatId ? "Edit Kategori" : "Tambah Kategori Baru"}
           </h2>
           {editingCatId && (
-            <span className="rounded bg-[#111111] px-2 py-0.5 text-[10px] font-semibold text-white">
+            <span className="rounded-md bg-[#DDF4A6] px-2 py-0.5 text-[10px] font-semibold text-[#18181B]">
               Mode Edit
             </span>
           )}
@@ -236,9 +236,9 @@ export function CategoriesTab({
         </div>
       </form>
 
-      <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7">
+      <div className="overflow-x-auto rounded-xl border border-[#EFEFF1] bg-white lg:col-span-7">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#666666]">
+          <thead className="border-b border-[#EFEFF1] bg-[#F8F9FA] text-[11px] font-medium text-[#71717A]">
             <tr>
               <th className="px-5 py-3.5">Kategori</th>
               <th className="px-5 py-3.5">Slug</th>

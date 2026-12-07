@@ -129,8 +129,8 @@ export function DateRangeFilter({ value, onChange, compact = false }: DateRangeF
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E5E5E5] bg-white p-1">
-        <span className="inline-flex items-center gap-1 px-2 text-[11px] font-medium text-[#666666]">
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#EFEFF1] bg-white p-1">
+        <span className="inline-flex items-center gap-1.5 px-2 text-[11px] font-medium text-[#71717A]">
           <Calendar className="h-3.5 w-3.5" />
           {!compact && <span>Periode:</span>}
         </span>
@@ -141,10 +141,10 @@ export function DateRangeFilter({ value, onChange, compact = false }: DateRangeF
               key={p.id}
               type="button"
               onClick={() => handleSelectPreset(p.id)}
-              className={`rounded-md px-2.5 py-1 text-[11px] transition ${
+              className={`rounded-lg px-2.5 py-1 text-[11px] transition ${
                 active
-                  ? "bg-[#F4F4F5] font-semibold text-[#18181B]"
-                  : "font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
+                  ? "bg-[#DDF4A6] font-semibold text-[#18181B]"
+                  : "font-medium text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
               }`}
             >
               {p.label}

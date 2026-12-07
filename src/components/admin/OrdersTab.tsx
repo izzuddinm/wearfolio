@@ -365,25 +365,25 @@ export function OrdersTab({
   };
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-12">
-      <div className="flex flex-col overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7 lg:h-[calc(100vh-132px)]">
-        <div className="shrink-0 border-b border-[#E5E5E5] px-5 py-4">
+    <div className="grid items-start gap-5 lg:grid-cols-12">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-[#EFEFF1] bg-white lg:col-span-7 lg:h-[calc(100vh-132px)]">
+        <div className="shrink-0 border-b border-[#EFEFF1] px-5 py-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-[#111111]">Daftar Pesanan Masuk</h2>
-              <p className="text-xs text-[#666666]">
-                Klik pesanan untuk verifikasi pembayaran &amp; input resi.
+              <h2 className="text-sm font-semibold text-[#18181B]">Daftar Pesanan Masuk</h2>
+              <p className="text-xs text-[#71717A]">
+                Pilih pesanan untuk verifikasi pembayaran &amp; input resi.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#666666]">
-              {loadingList && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111111]" />}
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-medium text-[#52525B]">
+              {loadingList && <Loader2 className="h-3 w-3 animate-spin text-[#18181B]" />}
               {totalCount.toLocaleString("id-ID")} pesanan
             </span>
           </div>
 
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#888888]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]" />
               <input
                 type="search"
                 value={search}
@@ -392,7 +392,7 @@ export function OrdersTab({
                   setPage(1);
                 }}
                 placeholder="Cari kode pesanan, nama, WA, resi..."
-                className="w-full rounded-md border border-[#E5E5E5] bg-[#F7F7F7] py-1.5 pl-8 pr-3 text-xs text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#E4E4E7] bg-[#F8F9FA] py-1.5 pl-8 pr-3 text-xs text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
               />
             </div>
             <select
@@ -401,7 +401,7 @@ export function OrdersTab({
                 onStatusFilterChange(e.target.value);
                 setPage(1);
               }}
-              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-xs text-[#111111]"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] focus:border-[#71717A] focus:outline-none"
             >
               <option value="ALL">Semua Status</option>
               <option value="PENDING_PAYMENT">Menunggu Bayar</option>
@@ -416,7 +416,7 @@ export function OrdersTab({
                 setStockFilter(e.target.value as "ALL" | "DEDUCTED" | "PENDING");
                 setPage(1);
               }}
-              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-xs text-[#111111]"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] focus:border-[#71717A] focus:outline-none"
             >
               <option value="ALL">Semua Stok</option>
               <option value="PENDING">Stok Belum Dipotong</option>
@@ -525,7 +525,7 @@ export function OrdersTab({
             : "hidden"
         } lg:static lg:z-auto lg:col-span-5 lg:block lg:bg-transparent lg:p-0`}
       >
-        <div className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-[#E5E5E5] bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-lg sm:p-6 lg:h-[calc(100vh-132px)] lg:max-h-none lg:max-w-none lg:rounded-lg lg:shadow-none">
+        <div className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-[#EFEFF1] bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-xl sm:p-6 lg:h-[calc(100vh-132px)] lg:max-h-none lg:max-w-none lg:rounded-xl lg:shadow-none">
           <div className="mb-3 flex items-center justify-between border-b border-[#F0F0F0] pb-2.5 lg:hidden">
             <span className="text-xs font-semibold text-[#71717A]">Detail Pesanan</span>
             <button
