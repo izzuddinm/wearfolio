@@ -56,7 +56,10 @@ export function ProductsTab({
         p.name.toLowerCase().includes(q) ||
         p.spuCode.toLowerCase().includes(q) ||
         (FEATURES.categories && p.category.toLowerCase().includes(q)) ||
-        p.skus.some((s) => s.skuCode.toLowerCase().includes(q));
+        p.skus.some(
+          (s) =>
+            s.skuCode.toLowerCase().includes(q) || s.color.toLowerCase().includes(q)
+        );
       const matchCat = !FEATURES.categories || catFilter === "ALL" || p.category === catFilter;
       const matchStatus =
         statusFilter === "ALL" || (statusFilter === "ACTIVE" ? p.isActive : !p.isActive);
