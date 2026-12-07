@@ -104,7 +104,7 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
   };
 
   return (
-    <div className="grid items-start gap-6 rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-6 md:grid-cols-12 lg:gap-10 lg:p-8">
+    <div className="grid items-start gap-8 md:grid-cols-12 lg:gap-14">
       <div className="md:sticky md:top-24 md:col-span-6">
         <ProductGallery
           images={gallery}
@@ -114,9 +114,9 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
         />
       </div>
 
-      <div className="flex flex-col space-y-5 md:col-span-6">
+      <div className="flex flex-col space-y-6 md:col-span-6">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#666666]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717A]">
             {FEATURES.categories && <span className="font-medium">{product.category}</span>}
             {product.spuCode && (
               <>
@@ -138,27 +138,27 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
             )}
           </div>
 
-          <h1 className="mt-1 text-xl font-bold tracking-tight text-[#111111] sm:text-2xl">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
             {product.name}
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 border-y border-[#E5E5E5] py-3">
-          <p className="text-xl font-bold text-[#111111] sm:text-2xl">
+        <div className="flex items-center gap-3 border-y border-[#EFEFF1] py-4">
+          <p className="text-xl font-bold tabular-nums text-[#18181B] sm:text-2xl">
             {formatRupiah(activePrice)}
           </p>
           <span
             className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-              outOfStock ? "bg-red-50 text-red-700" : "bg-[#F7F7F7] text-[#111111]"
+              outOfStock ? "bg-red-50 text-red-700" : "bg-[#F8F9FA] text-[#52525B]"
             }`}
           >
             {outOfStock ? "Stok Habis" : `Stok tersedia (${activeStock})`}
           </span>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <p className="text-xs font-semibold text-[#18181B]">Deskripsi Produk</p>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-[#52525B]">
+          <p className="whitespace-pre-line text-sm leading-7 text-[#52525B]">
             {product.description}
           </p>
         </div>

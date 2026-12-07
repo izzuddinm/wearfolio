@@ -87,10 +87,10 @@ export function ProductsTab({
   );
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
-      <div className="flex flex-col gap-3 border-b border-[#E5E5E5] bg-[#F7F7F7] p-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="overflow-hidden rounded-xl border border-[#EFEFF1] bg-white">
+      <div className="flex flex-col gap-3 border-b border-[#EFEFF1] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
           <input
             type="search"
             value={search}
@@ -98,8 +98,8 @@ export function ProductsTab({
               onSearchChange(e.target.value);
               setPage(1);
             }}
-            placeholder="Cari nama produk, kode SPU, atau SKU..."
-            className="w-full rounded-md border border-[#E5E5E5] bg-white py-2 pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+            placeholder="Cari nama produk, SPU, SKU, atau warna..."
+            className="w-full rounded-lg border border-[#E4E4E7] bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -111,7 +111,7 @@ export function ProductsTab({
                 onCatFilterChange(e.target.value);
                 setPage(1);
               }}
-              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
             >
               <option value="ALL">Semua Kategori</option>
               {categories.map((cat) => (
@@ -128,7 +128,7 @@ export function ProductsTab({
               onStatusFilterChange(e.target.value as "ALL" | "ACTIVE" | "DRAFT");
               setPage(1);
             }}
-            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="ALL">Semua Status</option>
             <option value="ACTIVE">Aktif</option>
@@ -141,7 +141,7 @@ export function ProductsTab({
               onStockFilterChange(e.target.value as "ALL" | "IN_STOCK" | "LOW" | "OUT");
               setPage(1);
             }}
-            className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="ALL">Semua Stok</option>
             <option value="IN_STOCK">Tersedia (&gt; 0)</option>
@@ -159,27 +159,30 @@ export function ProductsTab({
                 onStockFilterChange("ALL");
                 setPage(1);
               }}
-              className="rounded-md border border-[#E5E5E5] bg-white px-2.5 py-2 text-xs font-medium text-[#666666] hover:border-[#111111] hover:text-[#111111]"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
             >
               Atur Ulang
             </button>
           )}
 
-          <span className="ml-auto text-xs text-[#666666]">
+          <span className="ml-auto rounded-md bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-medium text-[#52525B]">
             {filtered.length}/{products.length} produk
           </span>
         </div>
       </div>
 
       {/* Mobile card list (zero horizontal table scroll on phones) */}
-      <div className="divide-y divide-[#F0F0F0] md:hidden">
+      <div className="divide-y divide-[#F4F4F5] md:hidden">
         {filtered.length === 0 ? (
-          <p className="px-5 py-12 text-center text-xs text-[#666666]">
+          <p className="px-5 py-12 text-center text-xs text-[#71717A]">
             Tidak ada produk yang cocok.
           </p>
         ) : (
           paginated.map((product) => (
-            <div key={product.id} className="space-y-3 p-4">
+            <div
+              key={product.id}
+              className="space-y-3 bg-white p-4 transition-colors hover:bg-[#F8F9FA]"
+            >
               <div className="flex items-start gap-3">
                 <img
                   src={product.imageUrl}
@@ -300,46 +303,46 @@ export function ProductsTab({
 
       {/* Desktop table */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#666666]">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-[#EFEFF1] bg-[#F8F9FA] text-[11px] font-medium text-[#71717A]">
             <tr>
-              <th className="px-5 py-3.5">Produk &amp; SPU</th>
-              {FEATURES.categories && <th className="px-5 py-3.5">Kategori</th>}
-              <th className="px-5 py-3.5">Harga Mulai</th>
-              <th className="px-5 py-3.5">SKU &amp; Total Stok</th>
-              <th className="px-5 py-3.5">Status</th>
-              <th className="px-5 py-3.5 text-right">Aksi</th>
+              <th className="px-5 py-3">Produk &amp; SPU</th>
+              {FEATURES.categories && <th className="px-5 py-3">Kategori</th>}
+              <th className="px-5 py-3">Harga Mulai</th>
+              <th className="px-5 py-3">SKU &amp; Total Stok</th>
+              <th className="px-5 py-3">Status</th>
+              <th className="px-5 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0F0F0]">
+          <tbody className="divide-y divide-[#F4F4F5]">
             {filtered.length === 0 ? (
               <tr>
                 <td
                   colSpan={FEATURES.categories ? 6 : 5}
-                  className="px-5 py-12 text-center text-xs text-[#666666]"
+                  className="px-5 py-12 text-center text-xs text-[#71717A]"
                 >
                   Tidak ada produk yang cocok.
                 </td>
               </tr>
             ) : (
               paginated.map((product) => (
-                <tr key={product.id} className="hover:bg-[#FAFAFA]">
+                <tr key={product.id} className="bg-white transition-colors hover:bg-[#F8F9FA]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="h-11 w-11 rounded-md border border-[#E5E5E5] object-cover"
+                        className="h-10 w-10 shrink-0 rounded-md bg-[#F4F4F5] object-cover"
                       />
                       <div>
                         <button
                           type="button"
                           onClick={() => onViewDetail(product)}
-                          className="text-left font-semibold text-[#111111] hover:underline"
+                          className="text-left text-xs font-semibold text-[#18181B] hover:underline"
                         >
                           {product.name}
                         </button>
-                        <p className="flex flex-wrap items-center gap-1 text-[11px] text-[#666666]">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-[#71717A]">
                           <span className="inline-flex items-center gap-0.5">
                             SPU: {product.spuCode || "-"}
                             {product.spuCode && (
@@ -354,11 +357,11 @@ export function ProductsTab({
                     </div>
                   </td>
                   {FEATURES.categories && (
-                    <td className="px-5 py-3.5 text-xs font-medium text-[#555555]">
+                    <td className="px-5 py-3.5 text-xs font-medium text-[#52525B]">
                       {product.category}
                     </td>
                   )}
-                  <td className="px-5 py-3.5 text-xs font-bold text-[#111111]">
+                  <td className="px-5 py-3.5 text-xs font-semibold tabular-nums text-[#18181B]">
                     {formatRupiah(product.price)}
                   </td>
                   <td className="px-5 py-3.5 text-xs text-[#333333]">
@@ -432,7 +435,7 @@ export function ProductsTab({
                       <button
                         type="button"
                         onClick={() => onViewDetail(product)}
-                        className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
                         title="Lihat detail produk"
                       >
                         <Eye className="h-4 w-4" />
@@ -440,14 +443,14 @@ export function ProductsTab({
                       <button
                         type="button"
                         onClick={() => onEdit(product)}
-                        className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
                         title="Edit produk"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => onDelete(product)}
-                        className="rounded-md p-2 text-[#666666] hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-red-50 hover:text-red-600"
                         title="Hapus produk"
                       >
                         <Trash2 className="h-4 w-4" />

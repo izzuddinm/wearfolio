@@ -3,11 +3,13 @@
 import Link from "next/link";
 import {
   Box,
+  ChevronsLeft,
   ExternalLink,
   FolderTree,
   LayoutDashboard,
   LogOut,
   Settings,
+  ShoppingBag,
   Truck,
 } from "lucide-react";
 import { FEATURES } from "@/lib/features";
@@ -15,126 +17,165 @@ import type { ActiveTab } from "./types";
 
 interface AdminSidebarProps {
   storeName: string;
-  adminName: string;
   activeTab: ActiveTab;
   sidebarOpen: boolean;
   categoryCount: number;
   newOrdersCount: number;
+  onToggleSidebar: () => void;
   onSelectTab: (tab: ActiveTab) => void;
   onLogout: () => void;
 }
 
 export function AdminSidebar({
   storeName,
-  adminName,
   activeTab,
   sidebarOpen,
   categoryCount,
   newOrdersCount,
+  onToggleSidebar,
   onSelectTab,
   onLogout,
 }: AdminSidebarProps) {
+  const navBtnClass = (isActive: boolean) =>
+    `flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-[13px] transition-colors ${
+      isActive
+        ? "bg-[#DDF4A6] font-semibold text-[#18181B]"
+        : "font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+    }`;
+
   return (
     <aside
-      className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-[#E5E5E5] bg-white transition-all duration-200 ${
+      className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#EFEFF1] bg-white transition-all duration-200 ${
         sidebarOpen ? "w-64 lg:flex" : "lg:hidden"
       }`}
     >
-      <div className="flex h-[76px] shrink-0 flex-col justify-center border-b border-[#E5E5E5] px-6">
-        <p className="truncate text-base font-bold leading-tight tracking-[0.12em] text-[#111111] uppercase">
-          {storeName}
-        </p>
-        <span className="mt-1 inline-block w-fit rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
-          Admin Utama
-        </span>
+      {/* Top Brand Header */}
+      <div className="flex h-[68px] shrink-0 items-center justify-between gap-2 border-b border-[#EFEFF1] px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181B] text-[#DDF4A6]">
+            <ShoppingBag className="h-4 w-4" />
+          </span>
+          <p className="truncate text-sm font-bold tracking-tight text-[#18181B]">
+            {storeName}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          title="Sembunyikan Sidebar"
+          aria-label="Sembunyikan Sidebar"
+          className="rounded-md p-1.5 text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+        >
+          <ChevronsLeft className="h-4 w-4" />
+        </button>
       </div>
 
-      <nav className="flex-1 space-y-1 p-3.5">
-        <button
-          onClick={() => onSelectTab("dashboard")}
-          className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm transition ${
-            activeTab === "dashboard"
-              ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
-              : "border-transparent font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
-          }`}
-        >
-          <LayoutDashboard className="h-4 w-4" /> Beranda
-        </button>
-
-        <button
-          onClick={() => onSelectTab("products")}
-          className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm transition ${
-            activeTab === "products"
-              ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
-              : "border-transparent font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
-          }`}
-        >
-          <Box className="h-4 w-4" /> Produk
-        </button>
-
-        {FEATURES.categories && (
-          <button
-            onClick={() => onSelectTab("categories")}
-            className={`flex w-full items-center justify-between rounded-md border-l-2 px-3 py-2 text-sm transition ${
-              activeTab === "categories"
-                ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
-                : "border-transparent font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
-            }`}
-          >
-            <span className="flex items-center gap-3">
-              <FolderTree className="h-4 w-4" /> Kategori
-            </span>
-            <span className="text-xs text-[#71717A]">{categoryCount}</span>
-          </button>
-        )}
-
-        <button
-          onClick={() => onSelectTab("orders")}
-          className={`flex w-full items-center justify-between rounded-md border-l-2 px-3 py-2 text-sm transition ${
-            activeTab === "orders"
-              ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
-              : "border-transparent font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
-          }`}
-        >
-          <span className="flex items-center gap-3">
-            <Truck className="h-4 w-4" /> Pesanan &amp; Resi
-          </span>
-          {newOrdersCount > 0 && (
-            <span
-              title={`${newOrdersCount.toLocaleString("id-ID")} pesanan menunggu konfirmasi pembayaran`}
-              className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+      {/* Grouped Navigation */}
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3.5 py-5">
+        <div>
+          <p className="mb-2 px-3 text-[11px] font-medium text-[#A1A1AA]">Menu Utama</p>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => onSelectTab("dashboard")}
+              className={navBtnClass(activeTab === "dashboard")}
             >
-              {newOrdersCount}
-            </span>
-          )}
-        </button>
+              <span className="flex items-center gap-2.5">
+                <LayoutDashboard className="h-4 w-4" />
+                <span>Beranda</span>
+              </span>
+            </button>
 
-        <button
-          onClick={() => onSelectTab("settings")}
-          className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm transition ${
-            activeTab === "settings"
-              ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
-              : "border-transparent font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
-          }`}
-        >
-          <Settings className="h-4 w-4" /> Pengaturan Toko
-        </button>
+            <button
+              type="button"
+              onClick={() => onSelectTab("orders")}
+              className={navBtnClass(activeTab === "orders")}
+            >
+              <span className="flex items-center gap-2.5">
+                <Truck className="h-4 w-4" />
+                <span>Pesanan &amp; Resi</span>
+              </span>
+              {newOrdersCount > 0 && (
+                <span
+                  title={`${newOrdersCount.toLocaleString("id-ID")} pesanan menunggu konfirmasi pembayaran`}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    activeTab === "orders"
+                      ? "bg-[#18181B] text-white"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {newOrdersCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 px-3 text-[11px] font-medium text-[#A1A1AA]">Produk</p>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => onSelectTab("products")}
+              className={navBtnClass(activeTab === "products")}
+            >
+              <span className="flex items-center gap-2.5">
+                <Box className="h-4 w-4" />
+                <span>Kelola Produk</span>
+              </span>
+            </button>
+
+            {FEATURES.categories && (
+              <button
+                type="button"
+                onClick={() => onSelectTab("categories")}
+                className={navBtnClass(activeTab === "categories")}
+              >
+                <span className="flex items-center gap-2.5">
+                  <FolderTree className="h-4 w-4" />
+                  <span>Kelola Kategori</span>
+                </span>
+                <span className="text-xs text-[#71717A]">{categoryCount}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 px-3 text-[11px] font-medium text-[#A1A1AA]">Lainnya</p>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => onSelectTab("settings")}
+              className={navBtnClass(activeTab === "settings")}
+            >
+              <span className="flex items-center gap-2.5">
+                <Settings className="h-4 w-4" />
+                <span>Pengaturan Toko</span>
+              </span>
+            </button>
+
+            <Link
+              href="/"
+              target="_blank"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] font-medium text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>Lihat Toko</span>
+            </Link>
+          </div>
+        </div>
       </nav>
 
-      <div className="space-y-2 border-t border-[#E5E5E5] p-4">
-        <Link
-          href="/"
-          target="_blank"
-          className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5]"
-        >
-          Buka Toko <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
+      {/* Clean Bottom Logout */}
+      <div className="border-t border-[#EFEFF1] p-3.5">
         <button
+          type="button"
           onClick={onLogout}
-          title={`Keluar dari akun ${adminName}`}
-          className="flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] font-medium text-[#52525B] transition-colors hover:bg-red-50 hover:text-red-600"
         >
-          <LogOut className="h-3.5 w-3.5" /> Keluar Akun
+          <LogOut className="h-4 w-4" />
+          <span>Keluar Akun</span>
         </button>
       </div>
     </aside>
