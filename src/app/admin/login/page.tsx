@@ -63,9 +63,9 @@ export default function AdminLoginPage() {
           <p className="text-base font-bold tracking-[0.12em] text-[#111111] uppercase">
             WEARFOLIO
           </p>
-          <h1 className="mt-2 text-xl font-bold text-[#111111]">Masuk Admin</h1>
-          <p className="mt-1 text-xs text-[#666666]">
-            Masuk untuk mengelola katalog produk, pesanan, dan nomor resi.
+          <h1 className="mt-2 text-xl font-bold text-[#18181B]">Masuk ke Portal Admin</h1>
+          <p className="mt-1 text-xs text-[#71717A]">
+            Kelola produk, stok, dan pesanan toko dari satu tempat.
           </p>
         </div>
 
@@ -121,18 +121,18 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-[#111111] py-2.5 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-50"
+            className="w-full rounded-md bg-[#18181B] py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-50"
           >
-            {loading ? "Memverifikasi..." : "Masuk ke Admin Portal"}
+            {loading ? "Memverifikasi..." : "Masuk"}
           </button>
         </form>
 
         <div className="mt-6 border-t border-[#F0F0F0] pt-4 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#666666] hover:text-[#111111]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A] transition hover:text-[#18181B]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Website Public
+            <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Toko
           </Link>
         </div>
       </div>

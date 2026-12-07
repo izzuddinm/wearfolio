@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { OrderStatusBadge, StockBadge } from "@/components/ui/StatusBadge";
@@ -49,36 +50,51 @@ export function DashboardOverviewTab({
         <button
           type="button"
           onClick={() => onGoToProducts("ALL")}
-          className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+          className="group rounded-lg border border-[#E4E4E7] bg-white p-5 text-left transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
         >
-          <p className="text-xs font-semibold text-[#666666]">Total Produk (SPU)</p>
-          <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.totalProducts}</p>
-          <p className="mt-1 text-[11px] text-[#888888]">Lihat semua produk →</p>
+          <p className="text-xs font-medium text-[#71717A]">Total Produk (SPU)</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#18181B]">
+            {kpis.totalProducts}
+          </p>
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#71717A] group-hover:text-[#18181B]">
+            <span>Lihat semua produk</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+          </p>
         </button>
         <button
           type="button"
           onClick={() => onGoToOrders("PENDING_PAYMENT")}
-          className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+          className="group rounded-lg border border-[#E4E4E7] bg-white p-5 text-left transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
         >
-          <p className="text-xs font-semibold text-[#666666]">Menunggu Bayar</p>
-          <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.newOrders}</p>
-          <p className="mt-1 text-[11px] text-[#888888]">Perlu verifikasi →</p>
+          <p className="text-xs font-medium text-[#71717A]">Menunggu Bayar</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#18181B]">
+            {kpis.newOrders}
+          </p>
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#71717A] group-hover:text-[#18181B]">
+            <span>Perlu verifikasi</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+          </p>
         </button>
         <button
           type="button"
           onClick={() => onGoToOrders("PROCESSING")}
-          className="rounded-lg border border-[#E5E5E5] bg-white p-5 text-left transition hover:border-[#111111]"
+          className="group rounded-lg border border-[#E4E4E7] bg-white p-5 text-left transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
         >
-          <p className="text-xs font-semibold text-[#666666]">Perlu Dikirim</p>
-          <p className="mt-2 text-2xl font-bold text-[#111111]">{kpis.toShip}</p>
-          <p className="mt-1 text-[11px] text-[#888888]">Input resi pengiriman →</p>
+          <p className="text-xs font-medium text-[#71717A]">Perlu Dikirim</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#18181B]">
+            {kpis.toShip}
+          </p>
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#71717A] group-hover:text-[#18181B]">
+            <span>Input resi pengiriman</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+          </p>
         </button>
-        <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
-          <p className="text-xs font-semibold text-[#666666]">Total Omzet</p>
-          <p className="mt-2 text-xl font-bold text-[#111111] sm:text-2xl">
+        <div className="rounded-lg border border-[#E4E4E7] bg-white p-5">
+          <p className="text-xs font-medium text-[#71717A]">Total Omzet</p>
+          <p className="mt-2 text-xl font-semibold tabular-nums text-[#18181B] sm:text-2xl">
             {formatRupiah(kpis.revenue)}
           </p>
-          <p className="mt-1 text-[11px] text-[#888888]">Pesanan aktif ({periodLabel})</p>
+          <p className="mt-1.5 text-[11px] text-[#71717A]">Pesanan aktif ({periodLabel})</p>
         </div>
       </div>
 
@@ -89,9 +105,10 @@ export function DashboardOverviewTab({
             <button
               type="button"
               onClick={() => onGoToOrders("ALL")}
-              className="text-xs font-semibold text-[#666666] hover:text-[#111111]"
+              className="group inline-flex items-center gap-1 text-xs font-medium text-[#71717A] transition hover:text-[#18181B]"
             >
-              Lihat Semua →
+              <span>Lihat Semua</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
           <div className="divide-y divide-[#F0F0F0]">
@@ -130,9 +147,10 @@ export function DashboardOverviewTab({
             <button
               type="button"
               onClick={() => onGoToProducts("LOW")}
-              className="text-xs font-semibold text-[#666666] hover:text-[#111111]"
+              className="group inline-flex items-center gap-1 text-xs font-medium text-[#71717A] transition hover:text-[#18181B]"
             >
-              Kelola Stok →
+              <span>Kelola Stok</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
           <div className="divide-y divide-[#F0F0F0]">

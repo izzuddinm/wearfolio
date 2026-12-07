@@ -279,8 +279,11 @@ export function AdminDashboardClient({
     }
   }, [categoriesLoaded, loadingCategories, showToast]);
 
-  // Trigger lazy fetch when switching tabs
+  // Trigger lazy fetch & reset scroll position when switching tabs
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     if (activeTab === "products") {
       ensureProductsLoaded();
       if (FEATURES.categories) ensureCategoriesLoaded();
@@ -458,7 +461,7 @@ export function AdminDashboardClient({
               onClick={() => setSidebarOpen((v) => !v)}
               title={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
               aria-label={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
-              className="hidden rounded-md border border-[#E5E5E5] p-2 text-[#555555] transition hover:border-[#111111] hover:text-[#111111] lg:inline-flex"
+              className="hidden rounded-md border border-[#E4E4E7] p-2 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B] lg:inline-flex"
             >
               {sidebarOpen ? (
                 <PanelLeftClose className="h-4 w-4" />
@@ -498,13 +501,15 @@ export function AdminDashboardClient({
         </header>
 
         {/* Mobile Tab Switcher */}
-        <div className="flex gap-1 border-b border-[#E5E5E5] bg-white px-4 py-2 lg:hidden">
+        <div className="sticky top-[76px] z-20 flex gap-1 border-b border-[#E5E5E5] bg-white px-4 py-2 lg:hidden">
           {MOBILE_TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 rounded-md py-2 text-xs font-semibold ${
-                activeTab === tab.id ? "bg-[#111111] text-white" : "text-[#666666]"
+              className={`flex-1 rounded-md py-2 text-xs transition ${
+                activeTab === tab.id
+                  ? "bg-[#F4F4F5] font-semibold text-[#18181B]"
+                  : "font-medium text-[#71717A] hover:bg-[#FAFAFA]"
               }`}
             >
               {tab.label}
@@ -680,8 +685,8 @@ export function AdminDashboardClient({
 
       <ConfirmModal
         open={logoutModalOpen}
-        title="Keluar dari Panel Admin?"
-        description="Sesi Anda saat ini akan diakhiri. Anda perlu masuk kembali untuk mengelola produk dan pesanan."
+        title="Keluar dari Portal Admin?"
+        description="Anda akan keluar dari sesi saat ini dan perlu masuk kembali untuk mengakses Portal Admin."
         confirmLabel="Ya, Keluar"
         loadingLabel="Keluar..."
         tone="danger"

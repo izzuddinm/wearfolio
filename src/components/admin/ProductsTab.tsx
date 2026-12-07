@@ -6,6 +6,7 @@ import { formatDateShortId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { isLightSwatch, resolveColorHex } from "@/lib/color-swatch";
 import type { AdminCategory, AdminProduct } from "./types";
 
 const PAGE_SIZE = 10;
@@ -167,7 +168,135 @@ export function ProductsTab({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile card list (zero horizontal table scroll on phones) */}
+      <div className="divide-y divide-[#F0F0F0] md:hidden">
+        {filtered.length === 0 ? (
+          <p className="px-5 py-12 text-center text-xs text-[#666666]">
+            Tidak ada produk yang cocok.
+          </p>
+        ) : (
+          paginated.map((product) => (
+            <div key={product.id} className="space-y-3 p-4">
+              <div className="flex items-start gap-3">
+                <img
+                  src={product.imageUrl}
+                  alt={product.name}
+                  className="h-14 w-14 shrink-0 rounded-md bg-[#F4F3EF] object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => onViewDetail(product)}
+                    className="line-clamp-1 text-left text-sm font-semibold text-[#18181B] hover:underline"
+                  >
+                    {product.name}
+                  </button>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-[#71717A]">
+                    <span className="inline-flex items-center gap-0.5">
+                      SPU: {product.spuCode || "-"}
+                      {product.spuCode && <CopyButton value={product.spuCode} label="Salin SPU" />}
+                    </span>
+                    {FEATURES.categories && <span>• {product.category}</span>}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold tabular-nums text-[#18181B]">
+                      {formatRupiah(product.price)}
+                    </span>
+                    <span className="text-[#71717A]">•</span>
+                    <span className="text-[#52525B]">
+                      {product.stock} pcs ({product.skus.length} SKU)
+                    </span>
+                    {product.skus.length > 0 && (
+                      <span className="inline-flex items-center gap-1">
+                        {Array.from(new Set(product.skus.map((s) => s.color)))
+                          .filter((c) => c && c !== "Standard")
+                          .slice(0, 6)
+                          .map((color) => {
+                            const hex = resolveColorHex(color);
+                            return (
+                              <span
+                                key={color}
+                                title={color}
+                                className={`h-3 w-3 rounded-full ${
+                                  isLightSwatch(hex) ? "border border-[#D4D2CC]" : ""
+                                }`}
+                                style={{ backgroundColor: hex }}
+                              />
+                            );
+                          })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-[#F4F4F5] pt-2.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={product.isActive}
+                  disabled={togglingProductId === product.id}
+                  onClick={() => onToggleActive(product)}
+                  className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] font-semibold transition disabled:opacity-60 ${
+                    product.isActive
+                      ? "border-emerald-200 bg-emerald-50/50 text-emerald-700"
+                      : "border-red-200 bg-red-50/60 text-red-700"
+                  }`}
+                >
+                  <span
+                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                      product.isActive ? "bg-emerald-600" : "bg-red-500"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                        product.isActive ? "translate-x-3.5" : "translate-x-0.5"
+                      }`}
+                    />
+                  </span>
+                  <span>
+                    {togglingProductId === product.id
+                      ? "..."
+                      : product.isActive
+                      ? "Aktif"
+                      : "Nonaktif"}
+                  </span>
+                </button>
+
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onViewDetail(product)}
+                    className="rounded-md p-2 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                    title="Lihat detail produk"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(product)}
+                    className="rounded-md p-2 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                    title="Edit produk"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(product)}
+                    className="rounded-md p-2 text-[#52525B] hover:bg-red-50 hover:text-red-600"
+                    title="Hapus produk"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#666666]">
             <tr>
@@ -230,10 +359,32 @@ export function ProductsTab({
                     {formatRupiah(product.price)}
                   </td>
                   <td className="px-5 py-3.5 text-xs text-[#333333]">
-                    <span className="font-semibold">{product.stock} pcs</span>
-                    <span className="ml-1.5 rounded bg-[#F2F2F2] px-1.5 py-0.5 text-[10px] font-medium text-[#555555]">
-                      {product.skus.length} SKU
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold">{product.stock} pcs</span>
+                      <span className="rounded bg-[#F2F2F2] px-1.5 py-0.5 text-[10px] font-medium text-[#555555]">
+                        {product.skus.length} SKU
+                      </span>
+                    </div>
+                    {product.skus.length > 0 && (
+                      <div className="mt-1.5 flex items-center gap-1">
+                        {Array.from(new Set(product.skus.map((s) => s.color)))
+                          .filter((c) => c && c !== "Standard")
+                          .slice(0, 6)
+                          .map((color) => {
+                            const hex = resolveColorHex(color);
+                            return (
+                              <span
+                                key={color}
+                                title={color}
+                                className={`h-3 w-3 rounded-full ${
+                                  isLightSwatch(hex) ? "border border-[#D4D2CC]" : ""
+                                }`}
+                                style={{ backgroundColor: hex }}
+                              />
+                            );
+                          })}
+                      </div>
+                    )}
                   </td>
                   <td className="px-5 py-3.5">
                     <button

@@ -147,12 +147,12 @@ export function SettingsTab({ settings, onSettingsChange, onToast }: SettingsTab
               Deskripsi Tentang Kami
             </label>
             <textarea
-              rows={3}
+              rows={4}
               value={settings.aboutDescription}
               onChange={(e) =>
                 onSettingsChange((prev) => ({ ...prev, aboutDescription: e.target.value }))
               }
-              className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2 text-sm focus:border-[#111111] focus:outline-none"
+              className="min-h-[108px] w-full resize-y rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm leading-relaxed focus:border-[#111111] focus:outline-none"
             />
           </div>
         </div>

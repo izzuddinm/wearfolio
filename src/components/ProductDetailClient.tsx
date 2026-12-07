@@ -104,8 +104,8 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
   };
 
   return (
-    <div className="grid items-center gap-6 rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-6 md:grid-cols-12 lg:gap-8">
-      <div className="md:col-span-6">
+    <div className="grid items-start gap-6 rounded-lg border border-[#EAE8E3] bg-white p-4 sm:p-6 md:grid-cols-12 lg:gap-10 lg:p-8">
+      <div className="md:sticky md:top-24 md:col-span-6">
         <ProductGallery
           images={gallery}
           activeImage={activeImage}
@@ -114,7 +114,7 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
         />
       </div>
 
-      <div className="flex flex-col justify-center space-y-4 md:col-span-6">
+      <div className="flex flex-col space-y-5 md:col-span-6">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#666666]">
             {FEATURES.categories && <span className="font-medium">{product.category}</span>}
@@ -156,9 +156,12 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
           </span>
         </div>
 
-        <p className="max-h-24 overflow-y-auto text-sm leading-relaxed text-[#555555]">
-          {product.description}
-        </p>
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-[#18181B]">Deskripsi Produk</p>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-[#52525B]">
+            {product.description}
+          </p>
+        </div>
 
         <ProductVariantPicker
           colors={colors}

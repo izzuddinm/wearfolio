@@ -1,5 +1,6 @@
 "use client";
 
+import { isLightSwatch, resolveColorHex } from "@/lib/color-swatch";
 import type { PublicProductSku } from "../StorefrontCatalog";
 
 interface ProductVariantPickerProps {
@@ -31,20 +32,29 @@ export function ProductVariantPicker({
             Warna: <span className="font-normal text-[#666666]">{selectedColor}</span>
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {colors.map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => onSelectColor(color)}
-                className={`rounded-md border px-3 py-1.5 text-xs font-medium transition ${
-                  selectedColor === color
-                    ? "border-[#111111] bg-[#111111] text-white"
-                    : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
-                }`}
-              >
-                {color}
-              </button>
-            ))}
+            {colors.map((color) => {
+              const hex = resolveColorHex(color);
+              const light = isLightSwatch(hex);
+              const isSelected = selectedColor === color;
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => onSelectColor(color)}
+                  className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition ${
+                    isSelected
+                      ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
+                      : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
+                  }`}
+                >
+                  <span
+                    className={`h-3 w-3 rounded-full ${light ? "border border-[#D4D2CC]" : ""}`}
+                    style={{ backgroundColor: hex }}
+                  />
+                  {color}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -60,10 +70,10 @@ export function ProductVariantPicker({
                 key={size}
                 type="button"
                 onClick={() => onSelectSize(size)}
-                className={`min-w-11 rounded-md border px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`min-w-11 rounded-md border px-3.5 py-1.5 text-xs transition ${
                   selectedSize === size
-                    ? "border-[#111111] bg-[#111111] text-white"
-                    : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+                    ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
+                    : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
                 } ${sizeOut ? "opacity-45 line-through" : ""}`}
               >
                 {size}

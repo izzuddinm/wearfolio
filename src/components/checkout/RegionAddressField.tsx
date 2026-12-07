@@ -127,23 +127,23 @@ export function RegionAddressField({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="sm:col-span-2">
+      <div className="space-y-3">
+        <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-            Detail Alamat (Jalan, No. Rumah, RT/RW, Kecamatan) *
+            Detail Alamat (Jalan, No. Rumah, RT/RW, Kecamatan, Patokan) *
           </label>
           <textarea
             required
             minLength={5}
-            rows={2}
+            rows={4}
             value={addressDetail}
             onChange={(e) => onAddressDetailChange(e.target.value)}
-            placeholder="Contoh: Jl. Kemang Raya No. 12 RT 03/04, Kec. Mampang"
-            className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+            placeholder="Contoh: Jl. Kemang Raya No. 12 RT 03/04, Kec. Mampang, dekat minimarket"
+            className="min-h-[108px] w-full resize-y rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm leading-relaxed focus:border-[#111111] focus:outline-none"
           />
         </div>
 
-        <div>
+        <div className="sm:max-w-[220px]">
           <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
             Kode Pos (Opsional)
           </label>

@@ -57,7 +57,7 @@ export function ConfirmModal({
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="rounded-md border border-[#E5E5E5] px-4 py-2 text-xs font-semibold text-[#555555] transition hover:border-[#111111] hover:text-[#111111] disabled:opacity-50"
+            className="rounded-md border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B] disabled:opacity-50"
           >
             {cancelLabel}
           </button>

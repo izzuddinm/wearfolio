@@ -7,6 +7,7 @@ import { uploadCompressedImage } from "@/lib/upload-client";
 import { FEATURES } from "@/lib/features";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
+import { FASHION_COLOR_PRESETS, isLightSwatch, resolveColorHex } from "@/lib/color-swatch";
 import {
   MAX_PRODUCT_IMAGES,
   type AdminCategory,
@@ -128,6 +129,7 @@ export function ProductFormModal({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [openColorRow, setOpenColorRow] = useState<number | null>(null);
 
   const initialSnapshot = useMemo(() => serializeProductForm(initialForm), [initialForm]);
   const hasChanges = useMemo(
@@ -535,7 +537,7 @@ export function ProductFormModal({
                     }));
                   }}
                   title="Generate ulang semua kode SKU dari SPU + Warna + Ukuran"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#444444] hover:border-[#111111] hover:text-[#111111]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Auto SKU
                 </button>
@@ -553,14 +555,14 @@ export function ProductFormModal({
                       };
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-md border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F4F4F5]"
                 >
                   <Plus className="h-3.5 w-3.5" /> Tambah SKU
                 </button>
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-12 gap-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666]">
+            <div className="mt-3 hidden grid-cols-12 gap-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666] sm:grid">
               <span className="col-span-3">Kode SKU *</span>
               <span className="col-span-2">Warna *</span>
               <span className="col-span-1 text-center">Ukuran *</span>
@@ -569,91 +571,181 @@ export function ProductFormModal({
               <span className="col-span-1" />
             </div>
 
-            <div className="mt-1.5 space-y-2">
+            <div className="mt-2 space-y-2.5 sm:mt-1.5 sm:space-y-2">
               {form.skus.map((sku, idx) => (
                 <div
                   key={sku.id || idx}
-                  className="space-y-2 rounded-md border border-[#E5E5E5] bg-white p-2.5"
+                  className="space-y-2 rounded-md border border-[#E5E5E5] bg-white p-3 sm:p-2.5"
                 >
-                  <div className="grid grid-cols-12 items-center gap-2">
-                    <input
-                      type="text"
-                      required
-                      minLength={3}
-                      value={sku.skuCode}
-                      onChange={(e) => {
-                        setManualSkuRows((prev) => new Set(prev).add(idx));
-                        setForm((prev) => ({
-                          ...prev,
-                          skus: prev.skus.map((r, i) =>
-                            i === idx
-                              ? {
-                                  ...r,
-                                  skuCode: e.target.value
-                                    .replace(/[^a-zA-Z0-9]/g, "")
-                                    .toUpperCase(),
-                                }
-                              : r
-                          ),
-                        }));
-                      }}
-                      placeholder="WFKAO001HITM"
-                      className="col-span-3 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={sku.color}
-                      onChange={(e) => {
-                        const nextColor = e.target.value;
-                        setForm((prev) => {
-                          const updated = prev.skus.map((r, i) =>
-                            i === idx ? { ...r, color: nextColor } : r
-                          );
-                          return {
+                  <div className="grid grid-cols-2 items-center gap-2.5 sm:grid-cols-12 sm:gap-2">
+                    <div className="col-span-2 sm:col-span-3">
+                      <span className="mb-1 block text-[10px] font-semibold uppercase text-[#71717A] sm:hidden">
+                        Kode SKU *
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        minLength={3}
+                        value={sku.skuCode}
+                        onChange={(e) => {
+                          setManualSkuRows((prev) => new Set(prev).add(idx));
+                          setForm((prev) => ({
                             ...prev,
-                            skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
-                          };
-                        });
-                      }}
-                      placeholder="Hitam"
-                      className="col-span-2 rounded border border-[#E5E5E5] px-2 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={sku.size}
-                      onChange={(e) => {
-                        const nextSize = e.target.value.toUpperCase();
-                        setForm((prev) => {
-                          const updated = prev.skus.map((r, i) =>
-                            i === idx ? { ...r, size: nextSize } : r
-                          );
-                          return {
+                            skus: prev.skus.map((r, i) =>
+                              i === idx
+                                ? {
+                                    ...r,
+                                    skuCode: e.target.value
+                                      .replace(/[^a-zA-Z0-9]/g, "")
+                                      .toUpperCase(),
+                                  }
+                                : r
+                            ),
+                          }));
+                        }}
+                        placeholder="WFKAO001HITM"
+                        className="w-full rounded border border-[#E5E5E5] px-2.5 py-1.5 text-xs uppercase focus:border-[#111111] focus:outline-none sm:px-2"
+                      />
+                    </div>
+                    <div className="col-span-1 sm:col-span-2">
+                      <span className="mb-1 block text-[10px] font-semibold uppercase text-[#71717A] sm:hidden">
+                        Warna *
+                      </span>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenColorRow((curr) => (curr === idx ? null : idx))
+                          }
+                          title="Pilih warna cepat"
+                          aria-label="Pilih warna cepat"
+                          className={`absolute left-1.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full transition hover:scale-110 ${
+                            isLightSwatch(resolveColorHex(sku.color))
+                              ? "border border-[#D4D2CC]"
+                              : ""
+                          }`}
+                          style={{
+                            backgroundColor: sku.color.trim()
+                              ? resolveColorHex(sku.color)
+                              : "#E4E4E7",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          required
+                          list="wearfolio-color-presets"
+                          value={sku.color}
+                          onFocus={() => setOpenColorRow(idx)}
+                          onChange={(e) => {
+                            const nextColor = e.target.value;
+                            setForm((prev) => {
+                              const updated = prev.skus.map((r, i) =>
+                                i === idx ? { ...r, color: nextColor } : r
+                              );
+                              return {
+                                ...prev,
+                                skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
+                              };
+                            });
+                          }}
+                          placeholder="Hitam"
+                          className="w-full rounded border border-[#E5E5E5] py-1.5 pl-7 pr-2 text-xs focus:border-[#111111] focus:outline-none"
+                        />
+
+                        {openColorRow === idx && (
+                          <div className="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-lg border border-[#E4E4E7] bg-white p-2.5 shadow-lg">
+                            <div className="mb-2 flex items-center justify-between">
+                              <span className="text-[10px] font-semibold text-[#71717A]">
+                                Pilih Warna Cepat
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setOpenColorRow(null)}
+                                className="text-[10px] font-medium text-[#71717A] hover:text-[#18181B]"
+                              >
+                                Tutup
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {FASHION_COLOR_PRESETS.map((preset) => (
+                                <button
+                                  key={preset.name}
+                                  type="button"
+                                  onClick={() => {
+                                    setForm((prev) => {
+                                      const updated = prev.skus.map((r, i) =>
+                                        i === idx ? { ...r, color: preset.name } : r
+                                      );
+                                      return {
+                                        ...prev,
+                                        skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
+                                      };
+                                    });
+                                    setOpenColorRow(null);
+                                  }}
+                                  className="flex items-center gap-1.5 rounded px-1.5 py-1 text-left text-[10px] font-medium text-[#3F3F46] hover:bg-[#F4F4F5]"
+                                >
+                                  <span
+                                    className={`h-3 w-3 shrink-0 rounded-full ${
+                                      isLightSwatch(preset.hex) ? "border border-[#D4D2CC]" : ""
+                                    }`}
+                                    style={{ backgroundColor: preset.hex }}
+                                  />
+                                  <span className="truncate">{preset.name}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="col-span-1 sm:col-span-1">
+                      <span className="mb-1 block text-[10px] font-semibold uppercase text-[#71717A] sm:hidden">
+                        Ukuran *
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        value={sku.size}
+                        onChange={(e) => {
+                          const nextSize = e.target.value.toUpperCase();
+                          setForm((prev) => {
+                            const updated = prev.skus.map((r, i) =>
+                              i === idx ? { ...r, size: nextSize } : r
+                            );
+                            return {
+                              ...prev,
+                              skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
+                            };
+                          });
+                        }}
+                        placeholder="M"
+                        className="w-full rounded border border-[#E5E5E5] px-2 py-1.5 text-center text-xs uppercase focus:border-[#111111] focus:outline-none"
+                      />
+                    </div>
+                    <div className="col-span-1 sm:col-span-3">
+                      <span className="mb-1 block text-[10px] font-semibold uppercase text-[#71717A] sm:hidden">
+                        Harga (Rp) *
+                      </span>
+                      <CurrencyInput
+                        required
+                        ariaLabel={`Harga SKU #${idx + 1}`}
+                        value={sku.price}
+                        onChange={(rawDigits) =>
+                          setForm((prev) => ({
                             ...prev,
-                            skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
-                          };
-                        });
-                      }}
-                      placeholder="M"
-                      className="col-span-1 rounded border border-[#E5E5E5] px-2 py-1.5 text-center text-xs uppercase focus:border-[#111111] focus:outline-none"
-                    />
-                    <CurrencyInput
-                      required
-                      ariaLabel={`Harga SKU #${idx + 1}`}
-                      value={sku.price}
-                      onChange={(rawDigits) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          skus: prev.skus.map((r, i) =>
-                            i === idx ? { ...r, price: rawDigits } : r
-                          ),
-                        }))
-                      }
-                      placeholder="150.000"
-                      className="col-span-3"
-                    />
-                    <div className="col-span-2 flex justify-center">
+                            skus: prev.skus.map((r, i) =>
+                              i === idx ? { ...r, price: rawDigits } : r
+                            ),
+                          }))
+                        }
+                        placeholder="150.000"
+                      />
+                    </div>
+                    <div className="col-span-1 flex flex-col items-start sm:col-span-2 sm:items-center">
+                      <span className="mb-1 block text-[10px] font-semibold uppercase text-[#71717A] sm:hidden">
+                        Stok *
+                      </span>
                       <QuantityStepper
                         value={Math.max(0, Number(sku.stock) || 0)}
                         min={0}
@@ -751,14 +843,14 @@ export function ProductFormModal({
             <textarea
               required
               minLength={5}
-              rows={3}
+              rows={4}
               value={form.description}
               onChange={(e) => {
                 setForm({ ...form, description: e.target.value });
                 if (error) setError("");
               }}
               placeholder="Tulis deskripsi produk (minimal 5 karakter)..."
-              className="w-full rounded-md border border-[#E5E5E5] px-3 py-2 text-sm focus:border-[#111111] focus:outline-none"
+              className="min-h-[108px] w-full resize-y rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm leading-relaxed focus:border-[#111111] focus:outline-none"
             />
           </div>
 
@@ -784,6 +876,11 @@ export function ProductFormModal({
               {saving ? "Menyimpan..." : editingProductId ? "Perbarui Produk" : "Simpan Produk"}
             </button>
           </div>
+          <datalist id="wearfolio-color-presets">
+            {FASHION_COLOR_PRESETS.map((c) => (
+              <option key={c.name} value={c.name} />
+            ))}
+          </datalist>
         </form>
       </div>
     </div>
