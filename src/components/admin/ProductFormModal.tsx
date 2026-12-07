@@ -690,7 +690,7 @@ export function ProductFormModal({
                           return (
                             <div
                               onMouseDown={(e) => e.preventDefault()}
-                              className="absolute left-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-[#E4E4E7] bg-white p-3 shadow-xl"
+                              className="absolute left-0 top-full z-40 mt-1.5 w-[330px] rounded-lg border border-[#E4E4E7] bg-white p-3 shadow-xl sm:w-[360px]"
                             >
                               <div className="mb-2 flex items-center justify-between">
                                 <span className="text-[11px] font-semibold text-[#71717A]">
@@ -705,7 +705,7 @@ export function ProductFormModal({
                                 </button>
                               </div>
                               {filteredPresets.length > 0 ? (
-                                <div className="grid grid-cols-2 gap-1">
+                                <div className="grid grid-cols-3 gap-1">
                                   {filteredPresets.map((preset) => {
                                     const isSel =
                                       sku.color.trim().toLowerCase() === preset.name.toLowerCase();
