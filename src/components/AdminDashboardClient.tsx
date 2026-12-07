@@ -2,8 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import {
+  Bell,
+  ChevronRight,
+  ChevronsRight,
+  ExternalLink,
+  LogOut,
+  Plus,
+  Settings,
+} from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
@@ -108,6 +117,41 @@ export function AdminDashboardClient({
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [profileMenuOpen]);
+
+  const adminInitials = useMemo(() => {
+    const parts = adminName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return "AD";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }, [adminName]);
+
+  const breadcrumb = useMemo(() => {
+    switch (activeTab) {
+      case "dashboard":
+        return { group: "Menu Utama", title: "Beranda" };
+      case "orders":
+        return { group: "Menu Utama", title: "Pesanan & Resi" };
+      case "products":
+        return { group: "Produk", title: "Kelola Produk" };
+      case "categories":
+        return { group: "Produk", title: "Kelola Kategori" };
+      case "settings":
+        return { group: "Lainnya", title: "Pengaturan Toko" };
+    }
+  }, [activeTab]);
 
   // Lazy-loaded tab datasets (Beranda renders immediately from lightweight SSR props!)
   const [products, setProducts] = useState<AdminProduct[]>(initialLowStockProducts);
@@ -441,75 +485,143 @@ export function AdminDashboardClient({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F7F7F7]">
+    <div className="flex min-h-screen bg-[#F8F9FA]">
       <AdminSidebar
         storeName={settings.storeName}
-        adminName={adminName}
         activeTab={activeTab}
         sidebarOpen={sidebarOpen}
         categoryCount={categoriesLoaded ? categories.length : initialCategoryCount}
         newOrdersCount={globalPendingOrders}
+        onToggleSidebar={() => setSidebarOpen((v) => !v)}
         onSelectTab={setActiveTab}
         onLogout={handleLogout}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between border-b border-[#E5E5E5] bg-white px-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((v) => !v)}
-              title={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
-              aria-label={sidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
-              className="hidden rounded-md border border-[#E4E4E7] p-2 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B] lg:inline-flex"
-            >
-              {sidebarOpen ? (
-                <PanelLeftClose className="h-4 w-4" />
-              ) : (
-                <PanelLeftOpen className="h-4 w-4" />
-              )}
-            </button>
-            <div>
-              <h1 className="text-lg font-bold text-[#111111]">
-                {activeTab === "dashboard" && "Beranda"}
-                {activeTab === "products" && "Produk"}
-                {activeTab === "categories" && "Kategori"}
-                {activeTab === "orders" && "Pesanan & Resi"}
-                {activeTab === "settings" && "Pengaturan Toko"}
-              </h1>
-              <p className="text-xs text-[#666666]">{adminEmail}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {activeTab === "products" && (
+        <header className="sticky top-0 z-30 flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-[#EFEFF1] bg-white px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {!sidebarOpen && (
               <button
-                onClick={openCreateProduct}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                title="Tampilkan Sidebar"
+                aria-label="Tampilkan Sidebar"
+                className="hidden rounded-md border border-[#E4E4E7] p-1.5 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B] lg:inline-flex"
               >
-                <Plus className="h-4 w-4" /> Tambah Produk
+                <ChevronsRight className="h-4 w-4" />
               </button>
             )}
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+              <span className="hidden text-[#71717A] sm:inline">{breadcrumb.group}</span>
+              <ChevronRight className="hidden h-3.5 w-3.5 text-[#A1A1AA] sm:inline" />
+              <h1 className="truncate font-semibold text-[#18181B]">{breadcrumb.title}</h1>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {activeTab === "products" && (
+              <button
+                type="button"
+                onClick={openCreateProduct}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Tambah Produk</span>
+              </button>
+            )}
+
             <button
-              onClick={handleLogout}
-              className="rounded-md border border-[#E5E5E5] p-2 text-[#666666] hover:bg-[#F7F7F7] lg:hidden"
-              aria-label="Logout"
+              type="button"
+              onClick={() => {
+                setOrderStatusFilter("PENDING_PAYMENT");
+                setActiveTab("orders");
+              }}
+              title={
+                globalPendingOrders > 0
+                  ? `${globalPendingOrders} pesanan menunggu konfirmasi bayar`
+                  : "Tidak ada pesanan menunggu bayar"
+              }
+              aria-label="Notifikasi pesanan menunggu bayar"
+              className="relative rounded-lg p-2 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
             >
-              <LogOut className="h-4 w-4" />
+              <Bell className="h-4 w-4" />
+              {globalPendingOrders > 0 && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+              )}
             </button>
+
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                aria-label="Menu akun admin"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-xs font-bold text-[#18181B] transition hover:border-[#D4D4D8] hover:bg-[#E4E4E7]"
+              >
+                {adminInitials}
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-[#EFEFF1] bg-white p-2 shadow-lg">
+                  <div className="flex items-center gap-2.5 border-b border-[#F4F4F5] px-2.5 py-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DDF4A6] text-xs font-bold text-[#18181B]">
+                      {adminInitials}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-[#18181B]">{adminName}</p>
+                      <p className="truncate text-[11px] text-[#71717A]">{adminEmail}</p>
+                    </div>
+                  </div>
+                  <div className="py-1">
+                    <Link
+                      href="/"
+                      target="_blank"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#71717A]" />
+                      Lihat Toko Publik
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setActiveTab("settings");
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[#71717A]" />
+                      Pengaturan Toko
+                    </button>
+                  </div>
+                  <div className="border-t border-[#F4F4F5] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#EFEFF1] px-2.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Keluar Akun
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
         {/* Mobile Tab Switcher */}
-        <div className="sticky top-[76px] z-20 flex gap-1 border-b border-[#E5E5E5] bg-white px-4 py-2 lg:hidden">
+        <div className="sticky top-[68px] z-20 flex gap-1 border-b border-[#EFEFF1] bg-white px-4 py-2 lg:hidden">
           {MOBILE_TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 rounded-md py-2 text-xs transition ${
+              className={`flex-1 rounded-lg py-2 text-xs transition ${
                 activeTab === tab.id
-                  ? "bg-[#F4F4F5] font-semibold text-[#18181B]"
-                  : "font-medium text-[#71717A] hover:bg-[#FAFAFA]"
+                  ? "bg-[#DDF4A6] font-semibold text-[#18181B]"
+                  : "font-medium text-[#71717A] hover:bg-[#F4F4F5]"
               }`}
             >
               {tab.label}

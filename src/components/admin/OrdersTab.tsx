@@ -366,7 +366,7 @@ export function OrdersTab({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-12">
-      <div className="flex flex-col overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7 lg:h-[calc(100vh-140px)]">
+      <div className="flex flex-col overflow-hidden rounded-lg border border-[#E5E5E5] bg-white lg:col-span-7 lg:h-[calc(100vh-132px)]">
         <div className="shrink-0 border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -525,7 +525,7 @@ export function OrdersTab({
             : "hidden"
         } lg:static lg:z-auto lg:col-span-5 lg:block lg:bg-transparent lg:p-0`}
       >
-        <div className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-[#E5E5E5] bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-lg sm:p-6 lg:h-[calc(100vh-140px)] lg:max-h-none lg:max-w-none lg:rounded-lg lg:shadow-none">
+        <div className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-[#E5E5E5] bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-lg sm:p-6 lg:h-[calc(100vh-132px)] lg:max-h-none lg:max-w-none lg:rounded-lg lg:shadow-none">
           <div className="mb-3 flex items-center justify-between border-b border-[#F0F0F0] pb-2.5 lg:hidden">
             <span className="text-xs font-semibold text-[#71717A]">Detail Pesanan</span>
             <button
