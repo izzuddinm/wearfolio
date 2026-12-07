@@ -41,7 +41,7 @@ export function ProductPurchasePanel({
           type="button"
           disabled={outOfStock}
           onClick={() => onAddToCart(false)}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-[#111111] bg-white px-5 py-2.5 text-sm font-semibold text-[#111111] transition hover:bg-[#F7F7F7] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#D4D4D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#18181B] transition-colors hover:border-[#A1A1AA] hover:bg-[#F8F9FA] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {addedFeedback ? (
             <>
@@ -58,19 +58,19 @@ export function ProductPurchasePanel({
           type="button"
           disabled={outOfStock}
           onClick={() => onAddToCart(true)}
-          className="inline-flex flex-1 items-center justify-center rounded-md bg-[#111111] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:bg-neutral-300"
+          className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:bg-neutral-300"
         >
           Beli Sekarang
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-t border-[#E5E5E5] pt-4 text-xs text-[#666666]">
+      <div className="grid grid-cols-2 gap-3 border-t border-[#EFEFF1] pt-4 text-xs text-[#71717A]">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#111111]" />
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#52525B]" />
           <span>Bayar QRIS atau Transfer Bank</span>
         </div>
         <div className="flex items-center gap-2">
-          <Truck className="h-4 w-4 shrink-0 text-[#111111]" />
+          <Truck className="h-4 w-4 shrink-0 text-[#52525B]" />
           <span>Status pesanan bisa dipantau</span>
         </div>
       </div>
