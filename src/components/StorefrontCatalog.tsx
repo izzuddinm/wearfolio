@@ -147,7 +147,7 @@ export function StorefrontCatalog({
       id="katalog"
       className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col px-4 pt-8 pb-14 sm:px-6 lg:px-10"
     >
-      <div className="mb-8 flex flex-col gap-4 border-b border-[#EAE8E3] pb-4 md:flex-row md:items-end md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 border-b border-[#E4E4E7] pb-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
             {FEATURES.categories && selectedCategory !== "Semua"

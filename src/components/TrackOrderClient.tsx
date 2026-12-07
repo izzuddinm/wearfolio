@@ -142,7 +142,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
               }
               maxLength={30}
               placeholder="Contoh: WF261206K7M4P9"
-              className="w-full rounded-md border border-[#E4E4E7] bg-[#FAF9F6] py-2.5 pl-10 pr-4 text-sm font-medium uppercase text-[#18181B] placeholder:font-normal placeholder:normal-case placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-[#E4E4E7] bg-[#F8F8F9] py-2.5 pl-10 pr-4 text-sm font-medium uppercase text-[#18181B] placeholder:font-normal placeholder:normal-case placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
             />
           </div>
           <button
@@ -161,7 +161,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
       </div>
 
       {order && statusMeta && (
-        <div className="mt-10 divide-y divide-[#EAE8E3] overflow-hidden rounded-lg border border-[#EAE8E3] bg-white">
+        <div className="mt-10 divide-y divide-[#E4E4E7] overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
           {/* Status & Progress Stepper */}
           <div className="p-6 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -268,7 +268,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 Pengiriman dibatalkan karena pesanan berstatus Dibatalkan.
               </p>
             ) : order.trackingNumber ? (
-              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md bg-[#FAF9F6] p-4 sm:flex-row sm:items-center">
+              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md bg-[#F8F8F9] p-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-xs text-[#666666]">Kurir Ekspedisi</p>
                   <p className="text-sm font-semibold text-[#111111]">

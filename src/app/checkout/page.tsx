@@ -212,8 +212,8 @@ export default function CheckoutPage() {
 
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
         {createdOrder ? (
-          <div className="mx-auto max-w-xl rounded-lg border border-[#EAE8E3] bg-white p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE8E3] pb-4">
+          <div className="mx-auto max-w-xl rounded-lg border border-[#E4E4E7] bg-white p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] pb-4">
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.14em] text-[#71717A] uppercase">
                   Pembayaran Pesanan
@@ -225,7 +225,7 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={() => handleCopy(createdOrder.orderCode, "code")}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F2F0EB]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#F8F8F9] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFEFF1]"
               >
                 <span>{createdOrder.orderCode}</span>
                 {copiedCode ? (
@@ -248,8 +248,8 @@ export default function CheckoutPage() {
                       onClick={() => setSelectedMethodId(pm.id)}
                       className={`inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs transition ${
                         selected
-                          ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
-                          : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:bg-[#FAF9F6]"
+                          ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
+                          : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:bg-[#F8F8F9]"
                       }`}
                     >
                       <MethodIcon type={pm.type} />
@@ -262,7 +262,7 @@ export default function CheckoutPage() {
 
             {/* Selected Channel Details */}
             {activeMethod && (
-              <div className="mt-4 flex flex-col items-center rounded-lg bg-[#FAF9F6] p-6 text-center">
+              <div className="mt-4 flex flex-col items-center rounded-lg bg-[#F8F8F9] p-6 text-center">
                 <p className="text-xs font-semibold text-[#18181B]">{activeMethod.label}</p>
 
                 {activeMethod.qrImageUrl && (
@@ -366,7 +366,7 @@ export default function CheckoutPage() {
 
               <Link
                 href={`/track?code=${encodeURIComponent(createdOrder.orderCode)}`}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition hover:bg-[#F7F6F3]"
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition hover:bg-[#F4F4F5]"
               >
                 <PackageSearch className="h-4 w-4" />
                 Lacak Status Pesanan Ini
@@ -375,7 +375,7 @@ export default function CheckoutPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="mx-auto max-w-md py-16 text-center">
-            <ShoppingBag className="mx-auto h-10 w-10 text-[#D4D2CC]" />
+            <ShoppingBag className="mx-auto h-10 w-10 text-[#D4D4D8]" />
             <h1 className="mt-4 text-lg font-semibold text-[#18181B]">Keranjang Masih Kosong</h1>
             <p className="mt-1 text-xs text-[#71717A]">
               Tambahkan produk ke keranjang terlebih dahulu sebelum checkout.
@@ -448,7 +448,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  <div className="border-t border-[#EAE8E3] pt-5">
+                  <div className="border-t border-[#E4E4E7] pt-5">
                     <RegionAddressField
                       province={province}
                       city={city}
@@ -475,7 +475,7 @@ export default function CheckoutPage() {
                   </div>
 
                   {activeMethods.length > 0 && (
-                    <div className="border-t border-[#EAE8E3] pt-5">
+                    <div className="border-t border-[#E4E4E7] pt-5">
                       <label className="mb-2 block text-xs font-semibold text-[#3F3F46]">
                         Metode Pembayaran
                       </label>
@@ -489,8 +489,8 @@ export default function CheckoutPage() {
                               onClick={() => setSelectedMethodId(pm.id)}
                               className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-xs transition ${
                                 selected
-                                  ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
-                                  : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:bg-[#FAF9F6]"
+                                  ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
+                                  : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:bg-[#F8F8F9]"
                               }`}
                             >
                               <MethodIcon type={pm.type} />
@@ -514,9 +514,9 @@ export default function CheckoutPage() {
                 </button>
               </form>
 
-              <div className="h-fit rounded-lg bg-[#FAF9F6] p-6 sm:p-8 lg:sticky lg:top-24 lg:col-span-5">
+              <div className="h-fit rounded-lg bg-[#F8F8F9] p-6 sm:p-8 lg:sticky lg:top-24 lg:col-span-5">
                 <h2 className="text-sm font-semibold text-[#18181B]">Ringkasan Keranjang</h2>
-                <ul className="mt-4 divide-y divide-[#EAE8E3]">
+                <ul className="mt-4 divide-y divide-[#E4E4E7]">
                   {items.map((item) => (
                     <li
                       key={`${item.productId}-${item.skuId || item.size}`}
@@ -525,7 +525,7 @@ export default function CheckoutPage() {
                       <img
                         src={item.imageUrl}
                         alt={item.name}
-                        className="h-16 w-14 shrink-0 rounded-sm bg-[#EFECE6] object-cover"
+                        className="h-16 w-14 shrink-0 rounded-sm bg-[#F4F4F5] object-cover"
                       />
                       <div className="flex-1">
                         <p className="line-clamp-1 text-xs font-semibold text-[#111111]">

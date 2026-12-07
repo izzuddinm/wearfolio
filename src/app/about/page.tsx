@@ -52,7 +52,7 @@ export default async function AboutPage() {
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-5 py-2.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F7F6F3]"
+                className="inline-flex items-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-5 py-2.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F4F4F5]"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
                 Hubungi WhatsApp
@@ -61,12 +61,12 @@ export default async function AboutPage() {
           </div>
 
           {/* Warm-stone Info Sheet (no nested boxes) */}
-          <div className="rounded-lg bg-[#FAF9F6] p-6 sm:p-8 lg:col-span-5">
+          <div className="rounded-lg bg-[#F8F8F9] p-6 sm:p-8 lg:col-span-5">
             <p className="text-[11px] font-semibold tracking-[0.14em] text-[#71717A] uppercase">
               Informasi Toko
             </p>
 
-            <dl className="mt-5 divide-y divide-[#EAE8E3]">
+            <dl className="mt-5 divide-y divide-[#E4E4E7]">
               <div className="flex items-start gap-3.5 pb-4">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#71717A]" />
                 <div>
@@ -97,7 +97,7 @@ export default async function AboutPage() {
                         href={igUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline decoration-[#D4D2CC] underline-offset-4 transition hover:decoration-[#18181B]"
+                        className="underline decoration-[#D4D4D8] underline-offset-4 transition hover:decoration-[#18181B]"
                       >
                         {igHandle}
                       </a>

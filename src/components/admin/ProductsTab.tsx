@@ -184,7 +184,7 @@ export function ProductsTab({
                 <img
                   src={product.imageUrl}
                   alt={product.name}
-                  className="h-14 w-14 shrink-0 rounded-md bg-[#F4F3EF] object-cover"
+                  className="h-14 w-14 shrink-0 rounded-md bg-[#F4F4F5] object-cover"
                 />
                 <div className="min-w-0 flex-1">
                   <button
@@ -221,7 +221,7 @@ export function ProductsTab({
                                 key={color}
                                 title={color}
                                 className={`h-3 w-3 rounded-full ${
-                                  isLightSwatch(hex) ? "border border-[#D4D2CC]" : ""
+                                  isLightSwatch(hex) ? "border border-[#D4D4D8]" : ""
                                 }`}
                                 style={{ backgroundColor: hex }}
                               />
@@ -380,7 +380,7 @@ export function ProductsTab({
                                 key={color}
                                 title={color}
                                 className={`h-3 w-3 rounded-full ${
-                                  isLightSwatch(hex) ? "border border-[#D4D2CC]" : ""
+                                  isLightSwatch(hex) ? "border border-[#D4D4D8]" : ""
                                 }`}
                                 style={{ backgroundColor: hex }}
                               />

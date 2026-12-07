@@ -642,7 +642,7 @@ export function ProductFormModal({
                           aria-label="Pilih warna"
                           className={`absolute left-1.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full transition hover:scale-110 ${
                             isLightSwatch(resolveColorHex(sku.color))
-                              ? "border border-[#D4D2CC]"
+                              ? "border border-[#D4D4D8]"
                               : ""
                           }`}
                           style={{
@@ -738,7 +738,7 @@ export function ProductFormModal({
                                         <span
                                           className={`h-3.5 w-3.5 shrink-0 rounded-full ${
                                             isLightSwatch(preset.hex)
-                                              ? "border border-[#D4D2CC]"
+                                              ? "border border-[#D4D4D8]"
                                               : ""
                                           }`}
                                           style={{ backgroundColor: preset.hex }}
