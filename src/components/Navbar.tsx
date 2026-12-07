@@ -157,20 +157,20 @@ export function Navbar({
                   searchFocused ? "w-[260px] lg:w-[310px]" : "w-[190px] lg:w-[220px]"
                 }`}
               >
-                <label className="group relative flex cursor-text items-center rounded-full border border-[#D4D4D4] bg-[#F7F7F7] px-4 py-2 transition-all duration-300 hover:border-[#111111] hover:bg-[#111111] hover:text-white focus-within:border-[#111111] focus-within:bg-white focus-within:text-[#111111] focus-within:shadow-[0_0_0_4px_rgba(17,17,17,0.10)] hover:focus-within:bg-white hover:focus-within:text-[#111111]">
+                <label className="group relative flex cursor-text items-center rounded-full border border-[#E4E4E7] bg-[#F7F6F3] px-4 py-2 transition-all duration-200 hover:border-[#D4D2CC] hover:bg-[#F2F0EB] focus-within:border-[#71717A] focus-within:bg-white focus-within:text-[#18181B] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,0.06)]">
                   <input
                     type="search"
                     value={query}
                     onFocus={() => setSearchFocused(true)}
                     onChange={(e) => handleSearchInputChange(e.target.value)}
                     placeholder={searchFocused ? "Cari produk..." : " "}
-                    className="w-full bg-transparent pr-7 text-sm font-medium outline-none placeholder:font-medium placeholder:text-[#888888] [&::-webkit-search-cancel-button]:hidden"
+                    className="w-full bg-transparent pr-7 text-sm font-medium text-[#18181B] outline-none placeholder:font-normal placeholder:text-[#71717A] [&::-webkit-search-cancel-button]:hidden"
                   />
 
                   {!searchFocused && !query && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-4 right-10 flex items-center truncate text-sm font-medium text-[#666666] transition-colors duration-300 group-hover:text-white/90"
+                      className="pointer-events-none absolute inset-y-0 left-4 right-10 flex items-center truncate text-sm font-normal text-[#71717A]"
                     >
                       {searchHints[hintIdx % Math.max(1, searchHints.length)] || "Cari produk..."}
                     </span>
@@ -181,19 +181,19 @@ export function Navbar({
                       type="button"
                       onClick={() => handleSearchInputChange("")}
                       aria-label="Hapus pencarian"
-                      className="absolute right-3 rounded-full p-0.5 text-[#666666] transition hover:bg-[#EFEFEF] hover:text-[#111111] group-hover:text-white group-focus-within:text-[#666666] group-hover:group-focus-within:text-[#111111]"
+                      className="absolute right-3 rounded-full p-0.5 text-[#71717A] transition hover:bg-[#E4E4E7] hover:text-[#18181B]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   ) : (
-                    <Search className="pointer-events-none absolute right-3.5 h-4 w-4 text-[#555555] transition-all duration-300 group-hover:text-white group-focus-within:scale-110 group-focus-within:text-[#111111]" />
+                    <Search className="pointer-events-none absolute right-3.5 h-4 w-4 text-[#71717A] transition-colors group-focus-within:text-[#18181B]" />
                   )}
                 </label>
               </form>
 
               {FEATURES.categories && searchFocused && (
-                <div className="absolute right-0 mt-2 w-full rounded-xl border border-[#E5E5E5] bg-white p-3 shadow-lg">
-                  <p className="mb-2 text-[11px] font-semibold tracking-wider text-[#888888] uppercase">
+                <div className="absolute right-0 mt-2 w-full rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-lg">
+                  <p className="mb-2 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                     Kategori Populer
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -205,7 +205,7 @@ export function Navbar({
                           setQuery(term);
                           submitSearch(term);
                         }}
-                        className="rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-3 py-1 text-xs font-medium text-[#111111] transition-colors duration-200 hover:border-[#111111] hover:bg-[#111111] hover:text-white"
+                        className="rounded-full border border-[#E4E4E7] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#D4D2CC] hover:bg-[#ECEAE4] hover:text-[#18181B]"
                       >
                         {term}
                       </button>
@@ -218,7 +218,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setIsOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D4D4D4] bg-white px-4 text-sm font-medium text-[#111111] transition-colors duration-200 hover:border-[#111111] hover:bg-[#111111] hover:text-white"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-4 text-sm font-medium text-[#18181B] transition-colors hover:border-[#D4D2CC] hover:bg-[#F7F6F3]"
               aria-label="Buka keranjang"
             >
               <ShoppingBag className="h-4 w-4" />

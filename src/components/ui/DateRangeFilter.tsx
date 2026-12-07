@@ -141,10 +141,10 @@ export function DateRangeFilter({ value, onChange, compact = false }: DateRangeF
               key={p.id}
               type="button"
               onClick={() => handleSelectPreset(p.id)}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+              className={`rounded-md px-2.5 py-1 text-[11px] transition ${
                 active
-                  ? "bg-[#111111] text-white"
-                  : "text-[#555555] hover:bg-[#F4F4F4] hover:text-[#111111]"
+                  ? "bg-[#F4F4F5] font-semibold text-[#18181B]"
+                  : "font-medium text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#18181B]"
               }`}
             >
               {p.label}

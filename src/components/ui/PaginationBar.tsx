@@ -47,7 +47,7 @@ export function PaginationBar({
           type="button"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
-          className="rounded-md border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-medium text-[#111111] transition hover:border-[#111111] disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Sebelumnya
         </button>
@@ -65,8 +65,8 @@ export function PaginationBar({
               aria-current={p === currentPage ? "page" : undefined}
               className={`h-9 min-w-9 rounded-md border px-2.5 text-xs font-semibold transition ${
                 p === currentPage
-                  ? "border-[#111111] bg-[#111111] text-white"
-                  : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+                  ? "border-[#18181B] bg-[#18181B] text-white"
+                  : "border-[#E4E4E7] bg-white text-[#3F3F46] hover:bg-[#F4F4F5]"
               }`}
             >
               {p}
@@ -78,7 +78,7 @@ export function PaginationBar({
           type="button"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
-          className="rounded-md border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-medium text-[#111111] transition hover:border-[#111111] disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Berikutnya
         </button>
@@ -96,7 +96,7 @@ export function PaginationBar({
           type="button"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
-          className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] disabled:opacity-40"
+          className="rounded-md border border-[#E4E4E7] bg-white px-3 py-1 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5] disabled:opacity-40"
         >
           Sebelumnya
         </button>
@@ -112,8 +112,8 @@ export function PaginationBar({
               onClick={() => onPageChange(p)}
               className={`h-7 min-w-7 rounded-md border px-2 text-xs font-semibold transition ${
                 p === currentPage
-                  ? "border-[#111111] bg-[#111111] text-white"
-                  : "border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]"
+                  ? "border-[#18181B] bg-[#18181B] text-white"
+                  : "border-[#E4E4E7] bg-white text-[#3F3F46] hover:bg-[#F4F4F5]"
               }`}
             >
               {p}
@@ -124,7 +124,7 @@ export function PaginationBar({
           type="button"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
-          className="rounded-md border border-[#E5E5E5] bg-white px-3 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] disabled:opacity-40"
+          className="rounded-md border border-[#E4E4E7] bg-white px-3 py-1 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5] disabled:opacity-40"
         >
           Berikutnya
         </button>

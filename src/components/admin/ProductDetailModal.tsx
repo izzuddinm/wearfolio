@@ -6,6 +6,7 @@ import { Check, Copy, ExternalLink, Pencil, X } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { isLightSwatch, resolveColorHex } from "@/lib/color-swatch";
 import type { AdminProduct } from "./types";
 
 interface ProductDetailModalProps {
@@ -39,9 +40,12 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-lg bg-white p-6 shadow-2xl">
+      <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-lg sm:p-6">
         <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
           <div>
             <h2 className="text-base font-bold text-[#111111]">Detail Produk (Hanya Baca)</h2>
@@ -220,7 +224,19 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
                           <CopyButton value={sku.skuCode} label="Salin SKU" />
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-[#555555]">{sku.color}</td>
+                      <td className="px-3 py-2 text-[#555555]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`h-3 w-3 shrink-0 rounded-full ${
+                              isLightSwatch(resolveColorHex(sku.color))
+                                ? "border border-[#D4D2CC]"
+                                : ""
+                            }`}
+                            style={{ backgroundColor: resolveColorHex(sku.color) }}
+                          />
+                          <span>{sku.color}</span>
+                        </span>
+                      </td>
                       <td className="px-3 py-2 text-[#555555]">{sku.size}</td>
                       <td className="px-3 py-2 text-right font-semibold text-[#111111]">
                         {formatRupiah(sku.price)}
@@ -235,17 +251,12 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
             </div>
           </div>
 
-          {/* Read-only Description */}
+          {/* Read-only Description (auto-height, zero inner scrollbox) */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#555555]">
-              Deskripsi Produk
-            </label>
-            <textarea
-              disabled
-              rows={3}
-              value={product.description}
-              className="w-full cursor-not-allowed rounded-md border border-[#E5E5E5] bg-[#F7F7F7] px-3 py-2 text-sm text-[#444444]"
-            />
+            <p className="mb-1 text-xs font-semibold text-[#555555]">Deskripsi Produk</p>
+            <div className="min-h-[72px] whitespace-pre-line rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 text-sm leading-relaxed text-[#3F3F46]">
+              {product.description || "-"}
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-[#F0F0F0] pt-4">

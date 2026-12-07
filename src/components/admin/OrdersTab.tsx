@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Package, Search, ShoppingCart } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ChevronRight, Loader2, Package, Search, ShoppingCart, X } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { PaginationBar } from "@/components/ui/PaginationBar";
@@ -188,14 +188,22 @@ export function OrdersTab({
         orderResi.trim().toUpperCase() !== (selectedOrder.trackingNumber ?? "").trim().toUpperCase())
   );
 
-  const detailPanelRef = useRef<HTMLDivElement>(null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+
+  // Lock background page scroll on mobile while order detail sheet is open
+  useEffect(() => {
+    if (!mobileDetailOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileDetailOpen]);
 
   const handleSelectOrder = (order: AdminOrder) => {
     setSelectedOrder(order);
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      requestAnimationFrame(() => {
-        detailPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      setMobileDetailOpen(true);
     }
   };
 
@@ -448,35 +456,47 @@ export function OrdersTab({
                   key={order.id}
                   type="button"
                   onClick={() => handleSelectOrder(order)}
-                  className={`flex w-full flex-col gap-2 border-l-4 py-4 pl-4 pr-5 text-left transition ${
+                  className={`group flex w-full cursor-pointer items-center justify-between gap-3 border-l-2 py-3.5 pl-4 pr-4 text-left transition-colors ${
                     isSelected
-                      ? "border-[#111111] bg-[#F4F4F4]"
-                      : "border-transparent hover:bg-[#FAFAFA]"
+                      ? "border-[#18181B] bg-[#F4F4F5]/90"
+                      : "border-transparent bg-white hover:bg-[#F7F7F8]"
                   } ${loadingList ? "opacity-60" : ""}`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#111111]">{order.orderCode}</span>
-                    <OrderStatusBadge status={order.status} />
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#333333]">
-                      {order.customerName} ({order.customerWhatsapp})
-                    </span>
-                    <span className="font-bold text-[#111111]">
-                      {formatRupiah(order.totalAmount)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#888888]">
-                    Dibuat: {formatDateTimeId(order.createdAt)}
-                  </p>
-                  {order.trackingNumber && (
-                    <p className="text-[11px] text-[#666666]">
-                      Resi:{" "}
-                      <span className="font-semibold">
-                        {order.courier} - {order.trackingNumber}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tracking-tight text-[#18181B]">
+                        {order.orderCode}
                       </span>
-                    </p>
-                  )}
+                      <OrderStatusBadge status={order.status} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-medium text-[#3F3F46]">
+                        {order.customerName}{" "}
+                        <span className="font-normal text-[#71717A]">
+                          ({order.customerWhatsapp})
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums text-[#18181B]">
+                        {formatRupiah(order.totalAmount)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-[#71717A]">
+                      <span>{formatDateTimeId(order.createdAt)}</span>
+                      {order.trackingNumber && (
+                        <span className="truncate text-[#52525B]">
+                          {order.courier} •{" "}
+                          <span className="font-medium text-[#18181B]">{order.trackingNumber}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className={`h-4 w-4 shrink-0 transition-transform ${
+                      isSelected
+                        ? "text-[#18181B]"
+                        : "text-[#D4D4D8] group-hover:translate-x-0.5 group-hover:text-[#71717A]"
+                    }`}
+                  />
                 </button>
               );
             })
@@ -494,10 +514,29 @@ export function OrdersTab({
         </div>
       </div>
 
+      {/* Desktop: stationary right column | Mobile/Tablet: slide-over modal sheet (no page scroll jump) */}
       <div
-        ref={detailPanelRef}
-        className="scroll-mt-24 rounded-lg border border-[#E5E5E5] bg-white p-6 overscroll-contain lg:col-span-5 lg:h-[calc(100vh-140px)] lg:overflow-y-auto"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setMobileDetailOpen(false);
+        }}
+        className={`${
+          mobileDetailOpen
+            ? "fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
+            : "hidden"
+        } lg:static lg:z-auto lg:col-span-5 lg:block lg:bg-transparent lg:p-0`}
       >
+        <div className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-[#E5E5E5] bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-lg sm:p-6 lg:h-[calc(100vh-140px)] lg:max-h-none lg:max-w-none lg:rounded-lg lg:shadow-none">
+          <div className="mb-3 flex items-center justify-between border-b border-[#F0F0F0] pb-2.5 lg:hidden">
+            <span className="text-xs font-semibold text-[#71717A]">Detail Pesanan</span>
+            <button
+              type="button"
+              onClick={() => setMobileDetailOpen(false)}
+              aria-label="Tutup detail pesanan"
+              className="rounded-md p-1.5 text-[#52525B] hover:bg-[#F4F4F5]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         {selectedOrder ? (
           <form
             onSubmit={(e) => {
@@ -581,7 +620,10 @@ export function OrdersTab({
                         {existingProduct ? (
                           <button
                             type="button"
-                            onClick={() => onJumpToProduct(item.productId)}
+                            onClick={() => {
+                              setMobileDetailOpen(false);
+                              onJumpToProduct(item.productId);
+                            }}
                             className="text-left font-semibold text-[#111111] underline decoration-[#D4D4D4] underline-offset-2 hover:decoration-[#111111]"
                           >
                             {item.productName}
@@ -747,6 +789,7 @@ export function OrdersTab({
             Pilih pesanan di sebelah kiri.
           </div>
         )}
+        </div>
       </div>
 
       <ConfirmModal

@@ -147,45 +147,48 @@ export function StorefrontCatalog({
       id="katalog"
       className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col px-4 pt-8 pb-14 sm:px-6 lg:px-10"
     >
-      <div className="mb-6 flex flex-col gap-4 border-b border-[#E5E5E5] pb-5 md:flex-row md:items-center md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 border-b border-[#EAE8E3] pb-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
             {FEATURES.categories && selectedCategory !== "Semua"
               ? selectedCategory
               : "Katalog Produk"}
           </h1>
-          <p className="mt-0.5 text-sm text-[#666666]">
+          <p className="mt-1 text-xs text-[#71717A]">
             {search.trim() && filtered.length > 0
               ? `${filtered.length} produk untuk "${search.trim()}"`
               : `${filtered.length} produk tersedia`}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {FEATURES.categories &&
-            categories.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ${
-                    active
-                      ? "border-[#111111] bg-[#111111] text-white"
-                      : "border-[#E5E5E5] bg-white text-[#444444] hover:border-[#111111] hover:text-[#111111]"
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
+        <div className="flex flex-wrap items-center justify-between gap-4 md:justify-end">
+          {FEATURES.categories && (
+            <div className="flex flex-wrap items-center gap-5">
+              {categories.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`border-b-2 pb-1.5 text-xs transition-colors ${
+                      active
+                        ? "border-[#18181B] font-semibold text-[#18181B]"
+                        : "border-transparent font-medium text-[#71717A] hover:text-[#18181B]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as "newest" | "price_asc" | "price_desc")}
             aria-label="Urutkan produk"
-            className="rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+            className="rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="newest">Terbaru</option>
             <option value="price_asc">Harga Terendah</option>
