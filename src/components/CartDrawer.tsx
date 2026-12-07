@@ -14,43 +14,49 @@ export function CartDrawer() {
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-black/35"
         onClick={() => setIsOpen(false)}
       />
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#E5E5E5] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-6 py-4">
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4 text-[#111111]" />
-            <h2 className="text-base font-semibold text-[#111111]">Keranjang Belanja</h2>
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#EFEFF1] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#EFEFF1] px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <ShoppingBag className="h-4 w-4 text-[#18181B]" />
+            <h2 className="text-sm font-semibold text-[#18181B]">Keranjang Belanja</h2>
+            {items.length > 0 && (
+              <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#52525B]">
+                {items.reduce((acc, i) => acc + i.quantity, 0)}
+              </span>
+            )}
           </div>
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="rounded-md p-1.5 text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]"
+            className="rounded-lg p-1.5 text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
             aria-label="Tutup keranjang"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-4">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="mb-3 rounded-full bg-[#F7F7F7] p-4 text-[#888888]">
+              <div className="mb-3 rounded-xl bg-[#F8F9FA] p-4 text-[#A1A1AA]">
                 <ShoppingBag className="h-6 w-6" />
               </div>
-              <p className="text-sm font-semibold text-[#111111]">Keranjang masih kosong</p>
-              <p className="mt-1 text-xs text-[#666666]">
+              <p className="text-sm font-semibold text-[#18181B]">Keranjang masih kosong</p>
+              <p className="mt-1 text-xs text-[#71717A]">
                 Pilih produk di katalog untuk mulai belanja.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-[#F0F0F0]">
+            <ul className="divide-y divide-[#F4F4F5]">
               {items.map((item) => (
-                <li key={`${item.productId}-${item.size}`} className="flex gap-4 py-4">
+                <li key={`${item.productId}-${item.skuId || item.size}`} className="flex gap-4 py-4">
                   <img
                     src={item.imageUrl}
                     alt={item.name}
-                    className="h-20 w-20 shrink-0 rounded-md border border-[#E5E5E5] bg-[#F7F7F7] object-cover"
+                    className="h-20 w-16 shrink-0 rounded-md bg-[#F4F4F5] object-cover"
                   />
                   <div className="flex flex-1 flex-col justify-between">
                     <div>
@@ -58,22 +64,26 @@ export function CartDrawer() {
                         <Link
                           href={`/products/${item.slug}`}
                           onClick={() => setIsOpen(false)}
-                          className="line-clamp-1 text-sm font-semibold text-[#111111] hover:underline"
+                          className="line-clamp-1 text-[13px] font-semibold text-[#18181B] hover:underline"
                         >
                           {item.name}
                         </Link>
                         <button
+                          type="button"
                           onClick={() => removeItem(item.productId, item.size)}
-                          className="text-[#888888] hover:text-red-600"
+                          className="rounded p-1 text-[#A1A1AA] transition-colors hover:bg-red-50 hover:text-red-600"
                           aria-label="Hapus item"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-0.5 text-xs text-[#666666]">Ukuran: {item.size}</p>
+                      <p className="mt-0.5 text-xs text-[#71717A]">
+                        {item.color && item.color !== "Standard" ? `${item.color} • ` : ""}
+                        Ukuran {item.size}
+                      </p>
                     </div>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-sm font-semibold text-[#111111]">
+                      <span className="text-[13px] font-semibold tabular-nums text-[#18181B]">
                         {formatRupiah(item.price * item.quantity)}
                       </span>
                       <QuantityStepper
@@ -95,20 +105,20 @@ export function CartDrawer() {
         </div>
 
         {items.length > 0 && (
-          <div className="border-t border-[#E5E5E5] bg-[#F7F7F7] px-6 py-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm text-[#666666]">Subtotal</span>
-              <span className="text-base font-bold text-[#111111]">
+          <div className="border-t border-[#EFEFF1] bg-[#FAFAFB] px-6 py-4">
+            <div className="mb-3.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-[#71717A]">Subtotal</span>
+              <span className="text-base font-bold tabular-nums text-[#18181B]">
                 {formatRupiah(totalPrice)}
               </span>
             </div>
             <Link
               href="/checkout"
               onClick={() => setIsOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18181B] py-3 text-xs font-semibold text-white transition-colors hover:bg-[#27272A]"
             >
               Lanjut ke Checkout
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         )}

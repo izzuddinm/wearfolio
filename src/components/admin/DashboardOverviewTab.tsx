@@ -198,7 +198,7 @@ export function DashboardOverviewTab({
                       <tr
                         key={order.id}
                         onClick={() => onGoToOrders("ALL", order)}
-                        className="cursor-pointer transition-colors hover:bg-[#F8F9FA]"
+                        className="cursor-pointer bg-white transition-colors hover:bg-[#F8F9FA]"
                       >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
@@ -274,7 +274,7 @@ export function DashboardOverviewTab({
                 key={p.id}
                 type="button"
                 onClick={() => onEditProduct(p)}
-                className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-[#F8F9FA]"
+                className="flex w-full items-center justify-between gap-3 bg-white px-5 py-3 text-left transition-colors hover:bg-[#F8F9FA]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <img

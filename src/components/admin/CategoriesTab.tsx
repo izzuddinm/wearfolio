@@ -237,14 +237,14 @@ export function CategoriesTab({
       </form>
 
       <div className="overflow-x-auto rounded-xl border border-[#EFEFF1] bg-white lg:col-span-7">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-xs">
           <thead className="border-b border-[#EFEFF1] bg-[#F8F9FA] text-[11px] font-medium text-[#71717A]">
             <tr>
-              <th className="px-5 py-3.5">Kategori</th>
-              <th className="px-5 py-3.5">Slug</th>
-              <th className="px-5 py-3.5">Urutan</th>
-              <th className="px-5 py-3.5">Produk</th>
-              <th className="px-5 py-3.5 text-right">Aksi</th>
+              <th className="px-5 py-3">Kategori</th>
+              <th className="px-5 py-3">Slug</th>
+              <th className="px-5 py-3">Urutan</th>
+              <th className="px-5 py-3">Produk</th>
+              <th className="px-5 py-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F4F4F5]">
@@ -254,18 +254,18 @@ export function CategoriesTab({
                 <tr
                   key={cat.id}
                   className={`transition-colors ${
-                    isEditing ? "bg-[#F8F9FA]" : "hover:bg-[#F8F9FA]"
+                    isEditing ? "bg-[#F4FCE3]/80" : "bg-white hover:bg-[#F8F9FA]"
                   }`}
                 >
                   <td className="px-5 py-3.5">
                     <p className="text-xs font-semibold text-[#18181B]">{cat.name}</p>
                     {cat.description && (
-                      <p className="text-xs text-[#666666]">{cat.description}</p>
+                      <p className="text-[11px] text-[#71717A]">{cat.description}</p>
                     )}
                   </td>
-                  <td className="px-5 py-3.5 text-xs text-[#666666]">{cat.slug}</td>
-                  <td className="px-5 py-3.5 text-xs text-[#666666]">{cat.sortOrder}</td>
-                  <td className="px-5 py-3.5 text-xs font-semibold text-[#111111]">
+                  <td className="px-5 py-3.5 text-xs text-[#71717A]">{cat.slug}</td>
+                  <td className="px-5 py-3.5 text-xs tabular-nums text-[#52525B]">{cat.sortOrder}</td>
+                  <td className="px-5 py-3.5 text-xs font-semibold tabular-nums text-[#18181B]">
                     {cat.productCount}
                   </td>
                   <td className="px-5 py-3.5 text-right">
@@ -275,10 +275,10 @@ export function CategoriesTab({
                         onClick={() => startEdit(cat)}
                         title="Edit kategori"
                         aria-label={`Edit kategori ${cat.name}`}
-                        className={`rounded-md p-2 transition ${
+                        className={`rounded-md p-2 transition-colors ${
                           isEditing
-                            ? "bg-[#111111] text-white"
-                            : "text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                            ? "bg-[#DDF4A6] text-[#18181B]"
+                            : "text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
                         }`}
                       >
                         <Pencil className="h-4 w-4" />
@@ -288,7 +288,7 @@ export function CategoriesTab({
                         onClick={() => handleDelete(cat)}
                         title="Hapus kategori"
                         aria-label={`Hapus kategori ${cat.name}`}
-                        className="rounded-md p-2 text-[#666666] hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

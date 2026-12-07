@@ -172,14 +172,17 @@ export function ProductsTab({
       </div>
 
       {/* Mobile card list (zero horizontal table scroll on phones) */}
-      <div className="divide-y divide-[#F0F0F0] md:hidden">
+      <div className="divide-y divide-[#F4F4F5] md:hidden">
         {filtered.length === 0 ? (
-          <p className="px-5 py-12 text-center text-xs text-[#666666]">
+          <p className="px-5 py-12 text-center text-xs text-[#71717A]">
             Tidak ada produk yang cocok.
           </p>
         ) : (
           paginated.map((product) => (
-            <div key={product.id} className="space-y-3 p-4">
+            <div
+              key={product.id}
+              className="space-y-3 bg-white p-4 transition-colors hover:bg-[#F8F9FA]"
+            >
               <div className="flex items-start gap-3">
                 <img
                   src={product.imageUrl}
@@ -323,7 +326,7 @@ export function ProductsTab({
               </tr>
             ) : (
               paginated.map((product) => (
-                <tr key={product.id} className="transition-colors hover:bg-[#F8F9FA]">
+                <tr key={product.id} className="bg-white transition-colors hover:bg-[#F8F9FA]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <img
@@ -432,7 +435,7 @@ export function ProductsTab({
                       <button
                         type="button"
                         onClick={() => onViewDetail(product)}
-                        className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
                         title="Lihat detail produk"
                       >
                         <Eye className="h-4 w-4" />
@@ -440,14 +443,14 @@ export function ProductsTab({
                       <button
                         type="button"
                         onClick={() => onEdit(product)}
-                        className="rounded-md p-2 text-[#666666] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
                         title="Edit produk"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => onDelete(product)}
-                        className="rounded-md p-2 text-[#666666] hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-2 text-[#71717A] transition-colors hover:bg-red-50 hover:text-red-600"
                         title="Hapus produk"
                       >
                         <Trash2 className="h-4 w-4" />

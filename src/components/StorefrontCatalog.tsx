@@ -145,25 +145,34 @@ export function StorefrontCatalog({
   return (
     <section
       id="katalog"
-      className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col px-4 pt-8 pb-14 sm:px-6 lg:px-10"
+      className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col px-4 pt-10 pb-16 sm:px-6 lg:px-10"
     >
-      <div className="mb-8 flex flex-col gap-4 border-b border-[#E4E4E7] pb-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
-            {FEATURES.categories && selectedCategory !== "Semua"
-              ? selectedCategory
-              : "Katalog Produk"}
-          </h1>
-          <p className="mt-1 text-xs text-[#71717A]">
+      {/* Editorial Catalog Header */}
+      <div className="mb-8 space-y-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-[#71717A] uppercase">
+              {FEATURES.categories && selectedCategory !== "Semua"
+                ? "Kategori"
+                : "Koleksi Harian"}
+            </p>
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
+              {FEATURES.categories && selectedCategory !== "Semua"
+                ? selectedCategory
+                : "Katalog Produk"}
+            </h1>
+          </div>
+          <p className="text-xs text-[#71717A]">
             {search.trim() && filtered.length > 0
-              ? `${filtered.length} produk untuk "${search.trim()}"`
+              ? `Menampilkan ${filtered.length} hasil untuk "${search.trim()}"`
               : `${filtered.length} produk tersedia`}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 md:justify-end">
-          {FEATURES.categories && (
-            <div className="flex flex-wrap items-center gap-5">
+        {/* Category Tabs + Sort Bar */}
+        <div className="flex flex-col gap-3 border-b border-[#EFEFF1] pb-3 sm:flex-row sm:items-center sm:justify-between">
+          {FEATURES.categories ? (
+            <div className="-mx-1 flex items-center gap-6 overflow-x-auto px-1 pb-1 sm:pb-0">
               {categories.map((cat) => {
                 const active = selectedCategory === cat;
                 return (
@@ -171,7 +180,7 @@ export function StorefrontCatalog({
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`border-b-2 pb-1.5 text-xs transition-colors ${
+                    className={`shrink-0 border-b-2 pb-2 text-[13px] transition-colors ${
                       active
                         ? "border-[#18181B] font-semibold text-[#18181B]"
                         : "border-transparent font-medium text-[#71717A] hover:text-[#18181B]"
@@ -182,32 +191,37 @@ export function StorefrontCatalog({
                 );
               })}
             </div>
+          ) : (
+            <div />
           )}
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "newest" | "price_asc" | "price_desc")}
-            aria-label="Urutkan produk"
-            className="rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
-          >
-            <option value="newest">Terbaru</option>
-            <option value="price_asc">Harga Terendah</option>
-            <option value="price_desc">Harga Tertinggi</option>
-          </select>
+          <div className="flex items-center justify-end gap-2">
+            <span className="text-xs text-[#71717A]">Urutkan</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "newest" | "price_asc" | "price_desc")}
+              aria-label="Urutkan produk"
+              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
+            >
+              <option value="newest">Terbaru</option>
+              <option value="price_asc">Harga Terendah</option>
+              <option value="price_desc">Harga Tertinggi</option>
+            </select>
+          </div>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex min-h-[380px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#F7F7F7] px-6 py-16 text-center">
-          <SlidersHorizontal className="mb-3 h-6 w-6 text-[#888888]" />
-          <p className="text-sm font-semibold text-[#111111]">
+        <div className="flex min-h-[360px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFB] px-6 py-16 text-center">
+          <SlidersHorizontal className="mb-3 h-6 w-6 text-[#A1A1AA]" />
+          <p className="text-sm font-semibold text-[#18181B]">
             {search.trim()
               ? `Produk untuk "${search.trim()}" tidak ditemukan`
               : hasActiveFilter
               ? "Produk tidak ditemukan"
               : "Belum ada produk tersedia"}
           </p>
-          <p className="mt-1 text-xs text-[#666666]">
+          <p className="mt-1 text-xs text-[#71717A]">
             {hasActiveFilter
               ? FEATURES.categories
                 ? "Coba ubah kata kunci atau pilih kategori lain."
@@ -221,15 +235,15 @@ export function StorefrontCatalog({
                 setSelectedCategory("Semua");
                 clearSearch();
               }}
-              className="mt-4 rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+              className="mt-4 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#27272A]"
             >
-              {FEATURES.categories ? "Reset Filter" : "Hapus Pencarian"}
+              {FEATURES.categories ? "Atur Ulang Filter" : "Hapus Pencarian"}
             </button>
           )}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 lg:gap-x-5">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 lg:gap-x-6 lg:gap-y-11">
             {paginatedProducts.map((product) => (
               <ProductCard key={product.id} product={product} onAddToCart={addItem} />
             ))}
