@@ -157,7 +157,7 @@ export function Navbar({
                   searchFocused ? "w-[260px] lg:w-[310px]" : "w-[190px] lg:w-[220px]"
                 }`}
               >
-                <label className="group relative flex cursor-text items-center rounded-full border border-[#E4E4E7] bg-[#F7F6F3] px-4 py-2 transition-all duration-200 hover:border-[#D4D2CC] hover:bg-[#F2F0EB] focus-within:border-[#71717A] focus-within:bg-white focus-within:text-[#18181B] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,0.06)]">
+                <label className="group relative flex cursor-text items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F5] px-4 py-2 transition-all duration-200 hover:border-[#D4D4D8] hover:bg-[#EFEFF1] focus-within:border-[#71717A] focus-within:bg-white focus-within:text-[#18181B] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,0.06)]">
                   <input
                     type="search"
                     value={query}
@@ -205,7 +205,7 @@ export function Navbar({
                           setQuery(term);
                           submitSearch(term);
                         }}
-                        className="rounded-full border border-[#E4E4E7] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#D4D2CC] hover:bg-[#ECEAE4] hover:text-[#18181B]"
+                        className="rounded-full border border-[#E4E4E7] bg-[#F4F4F5] px-3 py-1 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#D4D4D8] hover:bg-[#E4E4E7] hover:text-[#18181B]"
                       >
                         {term}
                       </button>
@@ -218,7 +218,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setIsOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-4 text-sm font-medium text-[#18181B] transition-colors hover:border-[#D4D2CC] hover:bg-[#F7F6F3]"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-4 text-sm font-medium text-[#18181B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
               aria-label="Buka keranjang"
             >
               <ShoppingBag className="h-4 w-4" />

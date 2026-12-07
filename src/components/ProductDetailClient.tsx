@@ -104,7 +104,7 @@ export function ProductDetailClient({ product }: { product: PublicProduct }) {
   };
 
   return (
-    <div className="grid items-start gap-6 rounded-lg border border-[#EAE8E3] bg-white p-4 sm:p-6 md:grid-cols-12 lg:gap-10 lg:p-8">
+    <div className="grid items-start gap-6 rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-6 md:grid-cols-12 lg:gap-10 lg:p-8">
       <div className="md:sticky md:top-24 md:col-span-6">
         <ProductGallery
           images={gallery}

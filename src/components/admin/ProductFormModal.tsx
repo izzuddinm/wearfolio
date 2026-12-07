@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Plus, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { uploadCompressedImage } from "@/lib/upload-client";
@@ -130,6 +130,22 @@ export function ProductFormModal({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [openColorRow, setOpenColorRow] = useState<number | null>(null);
+  const colorBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openColorPopover = (idx: number) => {
+    if (colorBlurTimerRef.current) {
+      clearTimeout(colorBlurTimerRef.current);
+      colorBlurTimerRef.current = null;
+    }
+    setOpenColorRow(idx);
+  };
+
+  const scheduleCloseColorPopover = (idx: number) => {
+    if (colorBlurTimerRef.current) clearTimeout(colorBlurTimerRef.current);
+    colorBlurTimerRef.current = setTimeout(() => {
+      setOpenColorRow((curr) => (curr === idx ? null : curr));
+    }, 150);
+  };
 
   const initialSnapshot = useMemo(() => serializeProductForm(initialForm), [initialForm]);
   const hasChanges = useMemo(
@@ -614,14 +630,19 @@ export function ProductFormModal({
                       <div className="relative">
                         <button
                           type="button"
-                          onClick={() =>
-                            setOpenColorRow((curr) => (curr === idx ? null : idx))
-                          }
-                          title="Pilih warna cepat"
-                          aria-label="Pilih warna cepat"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            if (openColorRow === idx) {
+                              setOpenColorRow(null);
+                            } else {
+                              openColorPopover(idx);
+                            }
+                          }}
+                          title="Pilih warna"
+                          aria-label="Pilih warna"
                           className={`absolute left-1.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full transition hover:scale-110 ${
                             isLightSwatch(resolveColorHex(sku.color))
-                              ? "border border-[#D4D2CC]"
+                              ? "border border-[#D4D4D8]"
                               : ""
                           }`}
                           style={{
@@ -633,11 +654,14 @@ export function ProductFormModal({
                         <input
                           type="text"
                           required
-                          list="wearfolio-color-presets"
+                          autoComplete="off"
                           value={sku.color}
-                          onFocus={() => setOpenColorRow(idx)}
+                          onFocus={() => openColorPopover(idx)}
+                          onClick={() => openColorPopover(idx)}
+                          onBlur={() => scheduleCloseColorPopover(idx)}
                           onChange={(e) => {
                             const nextColor = e.target.value;
+                            openColorPopover(idx);
                             setForm((prev) => {
                               const updated = prev.skus.map((r, i) =>
                                 i === idx ? { ...r, color: nextColor } : r
@@ -648,55 +672,90 @@ export function ProductFormModal({
                               };
                             });
                           }}
-                          placeholder="Hitam"
+                          placeholder="Ketik / pilih warna"
                           className="w-full rounded border border-[#E5E5E5] py-1.5 pl-7 pr-2 text-xs focus:border-[#111111] focus:outline-none"
                         />
 
-                        {openColorRow === idx && (
-                          <div className="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-lg border border-[#E4E4E7] bg-white p-2.5 shadow-lg">
-                            <div className="mb-2 flex items-center justify-between">
-                              <span className="text-[10px] font-semibold text-[#71717A]">
-                                Pilih Warna Cepat
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setOpenColorRow(null)}
-                                className="text-[10px] font-medium text-[#71717A] hover:text-[#18181B]"
-                              >
-                                Tutup
-                              </button>
-                            </div>
-                            <div className="grid grid-cols-4 gap-1.5">
-                              {FASHION_COLOR_PRESETS.map((preset) => (
+                        {openColorRow === idx && (() => {
+                          const q = sku.color.trim().toLowerCase();
+                          const exactMatch = FASHION_COLOR_PRESETS.some(
+                            (p) => p.name.toLowerCase() === q
+                          );
+                          const filteredPresets =
+                            !q || exactMatch
+                              ? FASHION_COLOR_PRESETS
+                              : FASHION_COLOR_PRESETS.filter((p) =>
+                                  p.name.toLowerCase().includes(q)
+                                );
+                          return (
+                            <div
+                              onMouseDown={(e) => e.preventDefault()}
+                              className="absolute left-0 top-full z-40 mt-1.5 w-[330px] rounded-lg border border-[#E4E4E7] bg-white p-3 shadow-xl sm:w-[360px]"
+                            >
+                              <div className="mb-2 flex items-center justify-between">
+                                <span className="text-[11px] font-semibold text-[#71717A]">
+                                  Pilih Warna ({filteredPresets.length})
+                                </span>
                                 <button
-                                  key={preset.name}
                                   type="button"
-                                  onClick={() => {
-                                    setForm((prev) => {
-                                      const updated = prev.skus.map((r, i) =>
-                                        i === idx ? { ...r, color: preset.name } : r
-                                      );
-                                      return {
-                                        ...prev,
-                                        skus: syncAutoSkus(updated, prev.spuCode, manualSkuRows),
-                                      };
-                                    });
-                                    setOpenColorRow(null);
-                                  }}
-                                  className="flex items-center gap-1.5 rounded px-1.5 py-1 text-left text-[10px] font-medium text-[#3F3F46] hover:bg-[#F4F4F5]"
+                                  onClick={() => setOpenColorRow(null)}
+                                  className="text-[11px] font-medium text-[#71717A] hover:text-[#18181B]"
                                 >
-                                  <span
-                                    className={`h-3 w-3 shrink-0 rounded-full ${
-                                      isLightSwatch(preset.hex) ? "border border-[#D4D2CC]" : ""
-                                    }`}
-                                    style={{ backgroundColor: preset.hex }}
-                                  />
-                                  <span className="truncate">{preset.name}</span>
+                                  Tutup
                                 </button>
-                              ))}
+                              </div>
+                              {filteredPresets.length > 0 ? (
+                                <div className="grid grid-cols-3 gap-1">
+                                  {filteredPresets.map((preset) => {
+                                    const isSel =
+                                      sku.color.trim().toLowerCase() === preset.name.toLowerCase();
+                                    return (
+                                      <button
+                                        key={preset.name}
+                                        type="button"
+                                        onClick={() => {
+                                          setForm((prev) => {
+                                            const updated = prev.skus.map((r, i) =>
+                                              i === idx ? { ...r, color: preset.name } : r
+                                            );
+                                            return {
+                                              ...prev,
+                                              skus: syncAutoSkus(
+                                                updated,
+                                                prev.spuCode,
+                                                manualSkuRows
+                                              ),
+                                            };
+                                          });
+                                          setOpenColorRow(null);
+                                        }}
+                                        className={`flex items-center gap-2 rounded px-2 py-1.5 text-left text-xs whitespace-nowrap transition ${
+                                          isSel
+                                            ? "bg-[#F4F4F5] font-semibold text-[#18181B]"
+                                            : "font-medium text-[#3F3F46] hover:bg-[#F7F7F8]"
+                                        }`}
+                                      >
+                                        <span
+                                          className={`h-3.5 w-3.5 shrink-0 rounded-full ${
+                                            isLightSwatch(preset.hex)
+                                              ? "border border-[#D4D4D8]"
+                                              : ""
+                                          }`}
+                                          style={{ backgroundColor: preset.hex }}
+                                        />
+                                        <span>{preset.name}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <p className="py-2 text-center text-xs text-[#71717A]">
+                                  Pakai warna kustom &ldquo;{sku.color.trim()}&rdquo;
+                                </p>
+                              )}
                             </div>
-                          </div>
-                        )}
+                          );
+                        })()}
                       </div>
                     </div>
                     <div className="col-span-1 sm:col-span-1">
@@ -876,11 +935,6 @@ export function ProductFormModal({
               {saving ? "Menyimpan..." : editingProductId ? "Perbarui Produk" : "Simpan Produk"}
             </button>
           </div>
-          <datalist id="wearfolio-color-presets">
-            {FASHION_COLOR_PRESETS.map((c) => (
-              <option key={c.name} value={c.name} />
-            ))}
-          </datalist>
         </form>
       </div>
     </div>

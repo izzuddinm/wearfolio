@@ -229,7 +229,7 @@ export function ProductDetailModal({ product, onClose, onEdit }: ProductDetailMo
                           <span
                             className={`h-3 w-3 shrink-0 rounded-full ${
                               isLightSwatch(resolveColorHex(sku.color))
-                                ? "border border-[#D4D2CC]"
+                                ? "border border-[#D4D4D8]"
                                 : ""
                             }`}
                             style={{ backgroundColor: resolveColorHex(sku.color) }}

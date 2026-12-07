@@ -57,7 +57,7 @@ export function ProductGallery({
         </div>
       )}
 
-      <div className="relative aspect-[4/5] flex-1 overflow-hidden rounded-sm bg-[#F4F3EF] md:aspect-auto md:h-full">
+      <div className="relative aspect-[4/5] flex-1 overflow-hidden rounded-sm bg-[#F4F4F5] md:aspect-auto md:h-full">
         <img
           src={activeImage}
           alt={productName}

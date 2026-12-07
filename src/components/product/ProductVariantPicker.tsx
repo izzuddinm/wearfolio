@@ -43,12 +43,12 @@ export function ProductVariantPicker({
                   onClick={() => onSelectColor(color)}
                   className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition ${
                     isSelected
-                      ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
+                      ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
                       : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
                   }`}
                 >
                   <span
-                    className={`h-3 w-3 rounded-full ${light ? "border border-[#D4D2CC]" : ""}`}
+                    className={`h-3 w-3 rounded-full ${light ? "border border-[#D4D4D8]" : ""}`}
                     style={{ backgroundColor: hex }}
                   />
                   {color}
@@ -72,7 +72,7 @@ export function ProductVariantPicker({
                 onClick={() => onSelectSize(size)}
                 className={`min-w-11 rounded-md border px-3.5 py-1.5 text-xs transition ${
                   selectedSize === size
-                    ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
+                    ? "border-[#18181B] bg-[#F4F4F5] font-semibold text-[#18181B]"
                     : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
                 } ${sizeOut ? "opacity-45 line-through" : ""}`}
               >

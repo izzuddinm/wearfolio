@@ -93,7 +93,7 @@ export const ProductCard = memo(function ProductCard({
 
   return (
     <article className="group flex flex-col">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-[#F4F3EF]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-[#F4F4F5]">
         <Link href={`/products/${product.slug}`} className="block h-full w-full">
           <img
             src={displayImage}
@@ -129,8 +129,8 @@ export const ProductCard = memo(function ProductCard({
                     onClick={() => setSelectedSize(size)}
                     className={`h-7 min-w-7 rounded px-1.5 text-[11px] font-medium transition ${
                       activeSize === size
-                        ? "bg-[#ECEAE4] font-semibold text-[#18181B]"
-                        : "text-[#71717A] hover:bg-[#F4F3EF] hover:text-[#18181B]"
+                        ? "bg-[#E4E4E7] font-semibold text-[#18181B]"
+                        : "text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
                     }`}
                   >
                     {size}
@@ -169,7 +169,7 @@ export const ProductCard = memo(function ProductCard({
                 >
                   <span
                     className={`h-3.5 w-3.5 rounded-full ${
-                      light ? "border border-[#D4D2CC]" : ""
+                      light ? "border border-[#D4D4D8]" : ""
                     }`}
                     style={{ backgroundColor: hex }}
                   />
@@ -200,7 +200,7 @@ export const ProductCard = memo(function ProductCard({
           <button
             type="button"
             onClick={handleAdd}
-            className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded border border-[#E4E4E7] bg-white py-2 text-xs font-medium text-[#18181B] transition hover:bg-[#F4F3EF] sm:hidden"
+            className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded border border-[#E4E4E7] bg-white py-2 text-xs font-medium text-[#18181B] transition hover:bg-[#F4F4F5] sm:hidden"
           >
             <Plus className="h-3.5 w-3.5" /> Keranjang ({activeSize})
           </button>
