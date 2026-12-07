@@ -207,29 +207,31 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F7F7]">
+    <div className="flex min-h-dvh flex-col bg-white">
       <Navbar storeName={settings.storeName} />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
         {createdOrder ? (
-          <div className="mx-auto max-w-xl rounded-lg border border-[#E5E5E5] bg-white p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-4">
+          <div className="mx-auto max-w-xl rounded-lg border border-[#EAE8E3] bg-white p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE8E3] pb-4">
               <div>
-                <p className="text-xs font-medium text-[#666666]">Pembayaran Pesanan</p>
-                <h1 className="mt-0.5 text-xl font-bold text-[#111111]">
+                <p className="text-[11px] font-semibold tracking-[0.14em] text-[#71717A] uppercase">
+                  Pembayaran Pesanan
+                </p>
+                <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#18181B]">
                   Selesaikan Pembayaran
                 </h1>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopy(createdOrder.orderCode, "code")}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-[#F7F7F7] px-3 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F2F0EB]"
               >
                 <span>{createdOrder.orderCode}</span>
                 {copiedCode ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5 text-[#666666]" />
+                  <Copy className="h-3.5 w-3.5 text-[#71717A]" />
                 )}
               </button>
             </div>
@@ -244,10 +246,10 @@ export default function CheckoutPage() {
                       key={pm.id}
                       type="button"
                       onClick={() => setSelectedMethodId(pm.id)}
-                      className={`inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold transition ${
+                      className={`inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs transition ${
                         selected
-                          ? "border-[#111111] bg-[#111111] text-white"
-                          : "border-[#E5E5E5] bg-[#F7F7F7] text-[#444444] hover:border-[#111111]"
+                          ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
+                          : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:bg-[#FAF9F6]"
                       }`}
                     >
                       <MethodIcon type={pm.type} />
@@ -260,8 +262,8 @@ export default function CheckoutPage() {
 
             {/* Selected Channel Details */}
             {activeMethod && (
-              <div className="mt-4 flex flex-col items-center rounded-lg border border-[#E5E5E5] bg-[#F7F7F7] p-6 text-center">
-                <p className="text-xs font-semibold text-[#111111]">{activeMethod.label}</p>
+              <div className="mt-4 flex flex-col items-center rounded-lg bg-[#FAF9F6] p-6 text-center">
+                <p className="text-xs font-semibold text-[#18181B]">{activeMethod.label}</p>
 
                 {activeMethod.qrImageUrl && (
                   <img
@@ -364,7 +366,7 @@ export default function CheckoutPage() {
 
               <Link
                 href={`/track?code=${encodeURIComponent(createdOrder.orderCode)}`}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E5E5E5] bg-white px-5 py-2.5 text-sm font-medium text-[#111111] transition hover:border-[#111111]"
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition hover:bg-[#F7F6F3]"
               >
                 <PackageSearch className="h-4 w-4" />
                 Lacak Status Pesanan Ini
@@ -372,15 +374,15 @@ export default function CheckoutPage() {
             </div>
           </div>
         ) : items.length === 0 ? (
-          <div className="mx-auto max-w-md rounded-lg border border-[#E5E5E5] bg-white p-10 text-center">
-            <ShoppingBag className="mx-auto h-10 w-10 text-[#CCCCCC]" />
-            <h1 className="mt-4 text-lg font-bold text-[#111111]">Keranjang Kosong</h1>
-            <p className="mt-1 text-xs text-[#666666]">
+          <div className="mx-auto max-w-md py-16 text-center">
+            <ShoppingBag className="mx-auto h-10 w-10 text-[#D4D2CC]" />
+            <h1 className="mt-4 text-lg font-semibold text-[#18181B]">Keranjang Masih Kosong</h1>
+            <p className="mt-1 text-xs text-[#71717A]">
               Tambahkan produk ke keranjang terlebih dahulu sebelum checkout.
             </p>
             <Link
               href="/"
-              className="mt-6 inline-block rounded-md bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+              className="mt-6 inline-block rounded-md bg-[#18181B] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
             >
               Belanja Sekarang
             </Link>
@@ -389,20 +391,22 @@ export default function CheckoutPage() {
           <>
             <Link
               href="/"
-              className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#666666] hover:text-[#111111]"
+              className="mb-8 inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A] transition hover:text-[#18181B]"
             >
-              <ArrowLeft className="h-4 w-4" /> Kembali ke Katalog
+              <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Katalog
             </Link>
 
-            <div className="grid gap-8 lg:grid-cols-12">
-              <form
-                onSubmit={handleCheckout}
-                className="rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-7"
-              >
-                <h1 className="text-xl font-bold text-[#111111]">Data Pengiriman</h1>
-                <p className="mt-1 text-xs text-[#666666]">
-                  Tanpa perlu login. Kamu akan langsung mendapatkan Kode Pesanan untuk memantau
-                  status pesanan.
+            <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
+              <form onSubmit={handleCheckout} className="lg:col-span-7">
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#71717A] uppercase">
+                  Checkout
+                </p>
+                <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#18181B]">
+                  Data Pengiriman
+                </h1>
+                <p className="mt-1 text-xs text-[#71717A]">
+                  Tanpa perlu daftar akun. Anda langsung mendapatkan Kode Pesanan untuk memantau
+                  pengiriman.
                 </p>
 
                 <Toast
@@ -410,49 +414,55 @@ export default function CheckoutPage() {
                   onClose={() => setError("")}
                 />
 
-                <div className="mt-5 space-y-4">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                      Nama Lengkap *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Contoh: Raka Pratama"
-                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+                <div className="mt-6 space-y-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#3F3F46]">
+                        Nama Lengkap *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Contoh: Raka Pratama"
+                        className="w-full rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#71717A] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#3F3F46]">
+                        Nomor WhatsApp Aktif *
+                      </label>
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        pattern="^(\+62|62|0)[0-9]{8,13}$"
+                        required
+                        minLength={9}
+                        maxLength={16}
+                        value={customerWhatsapp}
+                        onChange={(e) => setCustomerWhatsapp(sanitizePhoneInput(e.target.value, 16))}
+                        placeholder="081234567890"
+                        className="w-full rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#71717A] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[#EAE8E3] pt-5">
+                    <RegionAddressField
+                      province={province}
+                      city={city}
+                      postalCode={postalCode}
+                      addressDetail={addressDetail}
+                      onProvinceChange={setProvince}
+                      onCityChange={setCity}
+                      onPostalCodeChange={setPostalCode}
+                      onAddressDetailChange={setAddressDetail}
                     />
                   </div>
+
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                      Nomor WhatsApp Aktif * (08 / 62 / +62)
-                    </label>
-                    <input
-                      type="tel"
-                      inputMode="tel"
-                      pattern="^(\+62|62|0)[0-9]{8,13}$"
-                      required
-                      minLength={9}
-                      maxLength={16}
-                      value={customerWhatsapp}
-                      onChange={(e) => setCustomerWhatsapp(sanitizePhoneInput(e.target.value, 16))}
-                      placeholder="Contoh: 081234567890 atau +6281234567890"
-                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
-                  <RegionAddressField
-                    province={province}
-                    city={city}
-                    postalCode={postalCode}
-                    addressDetail={addressDetail}
-                    onProvinceChange={setProvince}
-                    onCityChange={setCity}
-                    onPostalCodeChange={setPostalCode}
-                    onAddressDetailChange={setAddressDetail}
-                  />
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#3F3F46]">
                       Catatan (Opsional)
                     </label>
                     <input
@@ -460,16 +470,16 @@ export default function CheckoutPage() {
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Misal: titip ke satpam / request packing kado"
-                      className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+                      className="w-full rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#71717A] focus:outline-none"
                     />
                   </div>
 
                   {activeMethods.length > 0 && (
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-                        Pilih Metode Pembayaran
+                    <div className="border-t border-[#EAE8E3] pt-5">
+                      <label className="mb-2 block text-xs font-semibold text-[#3F3F46]">
+                        Metode Pembayaran
                       </label>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                         {activeMethods.map((pm) => {
                           const selected = activeMethod?.id === pm.id;
                           return (
@@ -477,14 +487,14 @@ export default function CheckoutPage() {
                               key={pm.id}
                               type="button"
                               onClick={() => setSelectedMethodId(pm.id)}
-                              className={`inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-xs font-semibold transition ${
+                              className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-xs transition ${
                                 selected
-                                  ? "border-[#111111] bg-[#111111] text-white"
-                                  : "border-[#E5E5E5] bg-white text-[#444444] hover:border-[#111111]"
+                                  ? "border-[#18181B] bg-[#F4F3EF] font-semibold text-[#18181B]"
+                                  : "border-[#E4E4E7] bg-white font-medium text-[#52525B] hover:bg-[#FAF9F6]"
                               }`}
                             >
                               <MethodIcon type={pm.type} />
-                              <span>{pm.label}</span>
+                              <span className="truncate">{pm.label}</span>
                             </button>
                           );
                         })}
@@ -496,7 +506,7 @@ export default function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || !isCheckoutFormValid}
-                  className="mt-6 w-full rounded-md bg-[#111111] py-3 text-sm font-semibold text-white transition hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="mt-7 w-full rounded-md bg-[#18181B] py-3 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting
                     ? "Memproses Pesanan..."
@@ -504,18 +514,18 @@ export default function CheckoutPage() {
                 </button>
               </form>
 
-              <div className="h-fit rounded-lg border border-[#E5E5E5] bg-white p-6 lg:col-span-5">
-                <h2 className="text-base font-bold text-[#111111]">Ringkasan Keranjang</h2>
-                <ul className="mt-4 divide-y divide-[#F0F0F0]">
+              <div className="h-fit rounded-lg bg-[#FAF9F6] p-6 sm:p-8 lg:sticky lg:top-24 lg:col-span-5">
+                <h2 className="text-sm font-semibold text-[#18181B]">Ringkasan Keranjang</h2>
+                <ul className="mt-4 divide-y divide-[#EAE8E3]">
                   {items.map((item) => (
                     <li
                       key={`${item.productId}-${item.skuId || item.size}`}
-                      className="flex items-center gap-3 py-3"
+                      className="flex items-center gap-3.5 py-3.5"
                     >
                       <img
                         src={item.imageUrl}
                         alt={item.name}
-                        className="h-14 w-14 rounded-md border border-[#E5E5E5] object-cover"
+                        className="h-16 w-14 shrink-0 rounded-sm bg-[#EFECE6] object-cover"
                       />
                       <div className="flex-1">
                         <p className="line-clamp-1 text-xs font-semibold text-[#111111]">
