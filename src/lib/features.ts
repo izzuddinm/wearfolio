@@ -4,10 +4,10 @@
  */
 export const FEATURES = {
   /**
-   * Add-on: Upload custom image per SKU + auto-switch product image when selecting color/SKU.
-   * Default: false (SPU-level multi-photo gallery only).
+   * Upload custom image per SKU + auto-switch product image when selecting color/SKU.
+   * Default: true (set "false" in env to disable).
    */
-  skuImages: process.env.NEXT_PUBLIC_ENABLE_SKU_IMAGES === "true",
+  skuImages: process.env.NEXT_PUBLIC_ENABLE_SKU_IMAGES !== "false",
 
   /**
    * Dynamic Category Management in Admin + Category Filter Pills & Popular Category Hints on Storefront.
