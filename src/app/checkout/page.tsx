@@ -27,6 +27,12 @@ import {
   composeShippingAddress,
   RegionAddressField,
 } from "@/components/checkout/RegionAddressField";
+import {
+  calculateShippingCost,
+  DEFAULT_SHIPPING_CONFIG,
+  parseShippingConfig,
+  type ShippingConfig,
+} from "@/lib/shipping";
 import type { PaymentMethodItem, PaymentMethodType } from "@/modules/settings/settings.service";
 
 interface CreatedOrder {
@@ -36,6 +42,7 @@ interface CreatedOrder {
   customerWhatsapp: string;
   shippingAddress: string;
   notes?: string | null;
+  shippingCost?: number;
   totalAmount: number;
   status: string;
   items: {
@@ -54,6 +61,7 @@ interface StoreSettings {
   storeName: string;
   whatsappNumber: string;
   paymentMethods: PaymentMethodItem[];
+  shippingConfig?: ShippingConfig;
 }
 
 function MethodIcon({ type }: { type: PaymentMethodType }) {
@@ -69,6 +77,7 @@ export default function CheckoutPage() {
   const [customerWhatsapp, setCustomerWhatsapp] = useState("");
   const [province, setProvince] = useState("");
   const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [addressDetail, setAddressDetail] = useState("");
   const [notes, setNotes] = useState("");
@@ -105,13 +114,30 @@ export default function CheckoutPage() {
     [activeMethods, selectedMethodId]
   );
 
+  const shippingConfig = useMemo(
+    () => parseShippingConfig(settings.shippingConfig ?? DEFAULT_SHIPPING_CONFIG),
+    [settings.shippingConfig]
+  );
+
+  const shippingCalc = useMemo(
+    () =>
+      calculateShippingCost(shippingConfig, {
+        province,
+        city,
+        subtotal: totalPrice,
+      }),
+    [shippingConfig, province, city, totalPrice]
+  );
+
+  const grandTotal = totalPrice + (shippingCalc.isReady ? shippingCalc.cost : 0);
+
   const isCheckoutFormValid = useMemo(() => {
     const validName = customerName.trim().length >= 2;
     const validPhone = /^(\+62|62|0)[0-9]{8,13}$/.test(customerWhatsapp.trim());
-    const validRegion = Boolean(province && city);
+    const validRegion = Boolean(province && city && district);
     const validAddress = addressDetail.trim().length >= 5;
     return items.length > 0 && validName && validPhone && validRegion && validAddress;
-  }, [items.length, customerName, customerWhatsapp, province, city, addressDetail]);
+  }, [items.length, customerName, customerWhatsapp, province, city, district, addressDetail]);
 
   useEffect(() => {
     try {
@@ -151,12 +177,13 @@ export default function CheckoutPage() {
       setError("Keranjang belanjamu masih kosong.");
       return;
     }
-    if (!province || !city) {
-      setError("Silakan pilih Provinsi dan Kota / Kabupaten tujuan pengiriman.");
+    if (!province || !city || !district) {
+      setError("Silakan pilih Provinsi, Kota / Kabupaten, dan Kecamatan tujuan pengiriman.");
       return;
     }
     const composedAddress = composeShippingAddress({
       addressDetail,
+      district,
       city,
       province,
       postalCode,
@@ -173,6 +200,9 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customerName,
           customerWhatsapp,
+          province,
+          city,
+          district,
           shippingAddress: composedAddress,
           notes,
           items: items.map((i) => ({
@@ -339,6 +369,14 @@ export default function CheckoutPage() {
                   </li>
                 ))}
               </ul>
+              {typeof createdOrder.shippingCost === "number" && createdOrder.shippingCost > 0 && (
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#EFEFF1] pt-2.5 text-xs text-[#52525B]">
+                  <span>Ongkos Kirim</span>
+                  <span className="font-semibold text-[#18181B]">
+                    {formatRupiah(createdOrder.shippingCost)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="mt-6 space-y-3">
@@ -351,6 +389,7 @@ export default function CheckoutPage() {
                   customerWhatsapp: createdOrder.customerWhatsapp,
                   shippingAddress: createdOrder.shippingAddress,
                   notes: createdOrder.notes,
+                  shippingCost: createdOrder.shippingCost,
                   totalAmount: createdOrder.totalAmount,
                   paymentMethod: activeMethod?.label || "QRIS",
                   items: createdOrder.items,
@@ -452,10 +491,12 @@ export default function CheckoutPage() {
                     <RegionAddressField
                       province={province}
                       city={city}
+                      district={district}
                       postalCode={postalCode}
                       addressDetail={addressDetail}
                       onProvinceChange={setProvince}
                       onCityChange={setCity}
+                      onDistrictChange={setDistrict}
                       onPostalCodeChange={setPostalCode}
                       onAddressDetailChange={setAddressDetail}
                     />
@@ -506,7 +547,7 @@ export default function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || !isCheckoutFormValid}
-                  className="mt-7 w-full rounded-md bg-[#18181B] py-3 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="mt-7 w-full rounded-md bg-[#18181B] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting
                     ? "Memproses Pesanan..."
@@ -543,40 +584,85 @@ export default function CheckoutPage() {
                   ))}
                 </ul>
 
-                <div className="mt-4 border-t border-[#E5E5E5] pt-4">
-                  <div className="flex items-center justify-between text-xs text-[#666666]">
+                <div className="mt-4 space-y-2.5 border-t border-[#E4E4E7] pt-4">
+                  <div className="flex items-center justify-between text-xs text-[#71717A]">
                     <span>Metode Pembayaran</span>
-                    <span className="font-semibold text-[#111111]">
+                    <span className="font-semibold text-[#18181B]">
                       {activeMethod?.label || "-"}
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#666666]">
-                      <span>Subtotal Produk</span>
-                      <span className="group relative inline-flex items-center">
-                        <button
-                          type="button"
-                          aria-label="Informasi ongkos kirim"
-                          className="inline-flex items-center text-[#888888] transition hover:text-[#111111] focus:outline-none"
-                        >
-                          <Info className="h-3.5 w-3.5" />
-                        </button>
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-56 -translate-x-1/2 rounded-md bg-[#111111] px-3 py-2 text-[11px] font-normal leading-relaxed text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
-                        >
-                          Total ini belum termasuk ongkos kirim. Ongkir ke alamat tujuan akan
-                          dikonfirmasi Admin via WhatsApp.
-                        </span>
-                      </span>
-                    </span>
-                    <span className="text-lg font-bold text-[#111111]">
+
+                  <div className="flex items-center justify-between text-xs text-[#71717A]">
+                    <span>Subtotal Produk</span>
+                    <span className="font-semibold tabular-nums text-[#18181B]">
                       {formatRupiah(totalPrice)}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] text-[#777777]">
-                    * Belum termasuk ongkos kirim.
-                  </p>
+
+                  {shippingConfig.enabled ? (
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#71717A]">
+                      <span>
+                        Ongkos Kirim
+                        {shippingCalc.isReady && province && city ? (
+                          <span className="block text-[10px] text-[#A1A1AA]">
+                            Dari {shippingConfig.originCity}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          shippingCalc.isFreeShipping
+                            ? "text-emerald-700"
+                            : shippingCalc.isReady
+                            ? "text-[#18181B]"
+                            : "text-[#A1A1AA]"
+                        }`}
+                      >
+                        {!shippingCalc.isReady
+                          ? "Pilih kota tujuan"
+                          : shippingCalc.isFreeShipping
+                          ? "Gratis Ongkir"
+                          : formatRupiah(shippingCalc.cost)}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <div className="flex items-center justify-between border-t border-[#E4E4E7] pt-3">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#18181B]">
+                      <span>{shippingConfig.enabled ? "Total Pembayaran" : "Subtotal Produk"}</span>
+                      {!shippingConfig.enabled && (
+                        <span className="group relative inline-flex items-center">
+                          <button
+                            type="button"
+                            aria-label="Informasi ongkos kirim"
+                            className="inline-flex items-center text-[#888888] transition hover:text-[#111111] focus:outline-none"
+                          >
+                            <Info className="h-3.5 w-3.5" />
+                          </button>
+                          <span
+                            role="tooltip"
+                            className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-56 -translate-x-1/2 rounded-md bg-[#111111] px-3 py-2 text-[11px] font-normal leading-relaxed text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                          >
+                            Total ini belum termasuk ongkos kirim. Ongkir ke alamat tujuan akan
+                            dikonfirmasi Admin via WhatsApp.
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-lg font-bold tabular-nums text-[#18181B]">
+                      {formatRupiah(grandTotal)}
+                    </span>
+                  </div>
+
+                  {shippingConfig.enabled && shippingConfig.freeShippingMinAmount > 0 && !shippingCalc.isFreeShipping && (
+                    <p className="text-[11px] text-emerald-700">
+                      Gratis ongkir untuk minimal belanja{" "}
+                      {formatRupiah(shippingConfig.freeShippingMinAmount)}.
+                    </p>
+                  )}
+                  {!shippingConfig.enabled && (
+                    <p className="text-[11px] text-[#71717A]">* Belum termasuk ongkos kirim.</p>
+                  )}
                 </div>
               </div>
             </div>

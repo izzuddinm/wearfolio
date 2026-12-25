@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { Validator } from "@/core/validation/validator";
+import {
+  DEFAULT_SHIPPING_CONFIG,
+  parseShippingConfig,
+  type ShippingConfig,
+} from "@/lib/shipping";
 
+export type { ShippingConfig };
 export type PaymentMethodType = "QRIS" | "BANK_TRANSFER" | "EWALLET" | "OTHER";
 
 export interface PaymentMethodItem {
@@ -44,6 +50,7 @@ export const DEFAULT_STORE_SETTINGS = {
   bankAccountNumber: "",
   bankAccountHolder: "",
   paymentMethods: DEFAULT_PAYMENT_METHODS,
+  shippingConfig: DEFAULT_SHIPPING_CONFIG,
   aboutDescription:
     "WEARFOLIO menyediakan pakaian harian berkualitas dengan potongan rapi dan bahan yang nyaman dipakai seharian. Semua produk diproduksi dengan kontrol kualitas ketat dan pengiriman setiap hari.",
   storeLocation: "Jakarta, Indonesia",
@@ -93,6 +100,7 @@ export const settingsService = {
       ? {
           ...row,
           paymentMethods: parsePaymentMethods(row.paymentMethods),
+          shippingConfig: parseShippingConfig(row.shippingConfig),
         }
       : DEFAULT_STORE_SETTINGS;
     cachedSettings = resolved;
@@ -111,6 +119,7 @@ export const settingsService = {
     v.throwIfInvalid();
 
     const paymentMethods = parsePaymentMethods(rawBody.paymentMethods);
+    const shippingConfig = parseShippingConfig(rawBody.shippingConfig);
     const primaryQris = paymentMethods.find((m) => m.type === "QRIS" && m.qrImageUrl);
 
     const data = {
@@ -122,6 +131,7 @@ export const settingsService = {
       bankAccountNumber: "",
       bankAccountHolder: "",
       paymentMethods: paymentMethods as unknown as object,
+      shippingConfig: shippingConfig as unknown as object,
       aboutDescription: String(
         rawBody.aboutDescription || DEFAULT_STORE_SETTINGS.aboutDescription
       ).trim(),
@@ -145,6 +155,7 @@ export const settingsService = {
     const result = {
       ...saved,
       paymentMethods: parsePaymentMethods(saved.paymentMethods),
+      shippingConfig: parseShippingConfig(saved.shippingConfig),
     };
     cachedSettings = result;
     cachedSettingsAt = Date.now();

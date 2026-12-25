@@ -9,9 +9,11 @@ export interface IndonesiaRegion {
   cities: string[];
 }
 
-// Module-level cache so /data/indonesia-regions.json (12.5 KB) is fetched at most once per session
+// Module-level caches so JSON region files are fetched at most once per session
 let cachedRegions: IndonesiaRegion[] | null = null;
 let inflightPromise: Promise<IndonesiaRegion[]> | null = null;
+let cachedDistricts: Record<string, string[]> | null = null;
+let inflightDistrictsPromise: Promise<Record<string, string[]>> | null = null;
 
 async function loadIndonesiaRegions(): Promise<IndonesiaRegion[]> {
   if (cachedRegions) return cachedRegions;
@@ -33,17 +35,40 @@ async function loadIndonesiaRegions(): Promise<IndonesiaRegion[]> {
   return inflightPromise;
 }
 
+async function loadIndonesiaDistricts(): Promise<Record<string, string[]>> {
+  if (cachedDistricts) return cachedDistricts;
+  if (!inflightDistrictsPromise) {
+    inflightDistrictsPromise = fetch("/data/indonesia-districts.json")
+      .then((res) => {
+        if (!res.ok) throw new Error("Gagal memuat daftar kecamatan.");
+        return res.json() as Promise<Record<string, string[]>>;
+      })
+      .then((data) => {
+        cachedDistricts = data && typeof data === "object" ? data : {};
+        return cachedDistricts;
+      })
+      .catch(() => {
+        inflightDistrictsPromise = null;
+        return {};
+      });
+  }
+  return inflightDistrictsPromise;
+}
+
 export function composeShippingAddress(params: {
   addressDetail: string;
+  district?: string;
   city: string;
   province: string;
   postalCode?: string;
 }): string {
   const detail = params.addressDetail.trim();
+  const district = (params.district ?? "").trim();
   const city = params.city.trim();
   const province = params.province.trim();
   const postal = (params.postalCode ?? "").trim();
-  const regionPart = [city, province].filter(Boolean).join(", ");
+  const districtLabel = district ? `Kec. ${district}` : "";
+  const regionPart = [districtLabel, city, province].filter(Boolean).join(", ");
   const withPostal = postal ? `${regionPart} ${postal}`.trim() : regionPart;
   return [detail, withPostal].filter(Boolean).join(", ");
 }
@@ -51,10 +76,12 @@ export function composeShippingAddress(params: {
 interface RegionAddressFieldProps {
   province: string;
   city: string;
+  district: string;
   postalCode: string;
   addressDetail: string;
   onProvinceChange: (val: string) => void;
   onCityChange: (val: string) => void;
+  onDistrictChange: (val: string) => void;
   onPostalCodeChange: (val: string) => void;
   onAddressDetailChange: (val: string) => void;
 }
@@ -62,15 +89,21 @@ interface RegionAddressFieldProps {
 export function RegionAddressField({
   province,
   city,
+  district,
   postalCode,
   addressDetail,
   onProvinceChange,
   onCityChange,
+  onDistrictChange,
   onPostalCodeChange,
   onAddressDetailChange,
 }: RegionAddressFieldProps) {
   const [regions, setRegions] = useState<IndonesiaRegion[]>(cachedRegions ?? []);
+  const [districtsMap, setDistrictsMap] = useState<Record<string, string[]>>(
+    cachedDistricts ?? {}
+  );
   const [loading, setLoading] = useState(!cachedRegions);
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
 
   useEffect(() => {
     if (cachedRegions) return;
@@ -85,6 +118,21 @@ export function RegionAddressField({
     };
   }, []);
 
+  // Lazily load 7,277 districts once user selects a province/city
+  useEffect(() => {
+    if (!province || cachedDistricts) return;
+    let active = true;
+    setLoadingDistricts(true);
+    loadIndonesiaDistricts().then((data) => {
+      if (!active) return;
+      setDistrictsMap(data);
+      setLoadingDistricts(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [province]);
+
   const provinceNames = useMemo(() => regions.map((r) => r.province), [regions]);
 
   const citiesForProvince = useMemo(() => {
@@ -92,21 +140,27 @@ export function RegionAddressField({
     return regions.find((r) => r.province === province)?.cities ?? [];
   }, [regions, province]);
 
+  const districtsForCity = useMemo(() => {
+    if (!province || !city) return [];
+    return districtsMap[`${province}|${city}`] ?? [];
+  }, [districtsMap, province, city]);
+
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#333333]">Provinsi *</label>
           <SearchableSelect
             value={province}
             options={provinceNames}
             disabled={loading}
-            placeholder={loading ? "Memuat daftar provinsi..." : "Pilih Provinsi"}
-            searchPlaceholder="Cari provinsi (mis. Jawa Barat, DKI)..."
+            placeholder={loading ? "Memuat provinsi..." : "Pilih Provinsi"}
+            searchPlaceholder="Cari provinsi (mis. Jawa Timur, DKI)..."
             emptyMessage="Provinsi tidak ditemukan."
             onChange={(val) => {
               onProvinceChange(val);
               onCityChange("");
+              onDistrictChange("");
             }}
           />
         </div>
@@ -119,10 +173,34 @@ export function RegionAddressField({
             value={city}
             options={citiesForProvince}
             disabled={!province || citiesForProvince.length === 0}
-            placeholder={province ? "Pilih Kota / Kabupaten" : "Pilih provinsi dahulu"}
+            placeholder={province ? "Pilih Kota / Kab." : "Pilih provinsi dahulu"}
             searchPlaceholder="Cari kota atau kabupaten..."
             emptyMessage="Kota / Kabupaten tidak ditemukan."
-            onChange={onCityChange}
+            onChange={(val) => {
+              onCityChange(val);
+              onDistrictChange("");
+            }}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
+            Kecamatan *
+          </label>
+          <SearchableSelect
+            value={district}
+            options={districtsForCity}
+            disabled={!city || loadingDistricts || districtsForCity.length === 0}
+            placeholder={
+              !city
+                ? "Pilih kota dahulu"
+                : loadingDistricts
+                ? "Memuat kecamatan..."
+                : "Pilih Kecamatan"
+            }
+            searchPlaceholder="Cari kecamatan..."
+            emptyMessage="Kecamatan tidak ditemukan."
+            onChange={onDistrictChange}
           />
         </div>
       </div>
@@ -130,7 +208,7 @@ export function RegionAddressField({
       <div className="space-y-3">
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#333333]">
-            Detail Alamat (Jalan, No. Rumah, RT/RW, Kecamatan, Patokan) *
+            Detail Alamat (Jalan, No. Rumah, RT/RW, Patokan) *
           </label>
           <textarea
             required
@@ -138,7 +216,7 @@ export function RegionAddressField({
             rows={4}
             value={addressDetail}
             onChange={(e) => onAddressDetailChange(e.target.value)}
-            placeholder="Contoh: Jl. Kemang Raya No. 12 RT 03/04, Kec. Mampang, dekat minimarket"
+            placeholder="Contoh: Jl. Basuki Rahmat No. 12 RT 03/04, dekat minimarket"
             className="min-h-[108px] w-full resize-y rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm leading-relaxed focus:border-[#111111] focus:outline-none"
           />
         </div>
@@ -153,7 +231,7 @@ export function RegionAddressField({
             maxLength={5}
             value={postalCode}
             onChange={(e) => onPostalCodeChange(digitsOnly(e.target.value, 5))}
-            placeholder="12730"
+            placeholder="62311"
             className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
           />
         </div>

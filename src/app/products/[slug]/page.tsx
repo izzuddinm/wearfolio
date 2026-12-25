@@ -60,15 +60,17 @@ export default async function ProductDetailPage({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F7F7F7]">
+    <div className="flex min-h-dvh flex-col bg-white">
       <Navbar />
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-4 py-4 sm:px-6 sm:py-5 lg:px-10">
-        <Link
-          href="/#katalog"
-          className="mb-3 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#666666] hover:text-[#111111]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Katalog
-        </Link>
+      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 lg:px-8">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Link
+            href="/#katalog"
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#71717A] transition-colors hover:text-[#18181B]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Katalog
+          </Link>
+        </div>
 
         <ProductDetailClient product={serializedProduct} />
       </main>

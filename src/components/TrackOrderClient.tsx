@@ -32,6 +32,7 @@ interface TrackedOrder {
   orderCode: string;
   customerName: string;
   shippingAddress: string;
+  shippingCost?: number;
   totalAmount: number;
   status: OrderStatus;
   courier: string | null;
@@ -148,7 +149,7 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-[#18181B] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-50"
+            className="rounded-md bg-[#18181B] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#27272A] disabled:opacity-50"
           >
             {loading ? "Mencari..." : "Lacak"}
           </button>
@@ -461,11 +462,29 @@ export function TrackOrderClient({ initialCode = "" }: { initialCode?: string })
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex items-center justify-between border-t border-[#E5E5E5] pt-3">
-              <span className="text-xs font-medium text-[#666666]">Total Pembayaran</span>
-              <span className="text-base font-bold text-[#111111]">
-                {formatRupiah(order.totalAmount)}
-              </span>
+            <div className="mt-3 space-y-1.5 border-t border-[#E5E5E5] pt-3">
+              {typeof order.shippingCost === "number" && order.shippingCost > 0 && (
+                <>
+                  <div className="flex items-center justify-between text-xs text-[#71717A]">
+                    <span>Subtotal Produk</span>
+                    <span className="font-medium tabular-nums text-[#18181B]">
+                      {formatRupiah(Math.max(0, order.totalAmount - order.shippingCost))}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-[#71717A]">
+                    <span>Ongkos Kirim</span>
+                    <span className="font-medium tabular-nums text-[#18181B]">
+                      {formatRupiah(order.shippingCost)}
+                    </span>
+                  </div>
+                </>
+              )}
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-xs font-medium text-[#666666]">Total Pembayaran</span>
+                <span className="text-base font-bold tabular-nums text-[#111111]">
+                  {formatRupiah(order.totalAmount)}
+                </span>
+              </div>
             </div>
           </div>
         </div>

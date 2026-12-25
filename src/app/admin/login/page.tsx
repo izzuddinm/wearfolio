@@ -57,17 +57,17 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F9FA] px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-[#EFEFF1] bg-white p-8 shadow-xs">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6F7F8] px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-[#E6E8EC] bg-white p-8 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#18181B] text-[#DDF4A6]">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#1F5B4C] text-white">
             <ShoppingBag className="h-5 w-5" />
           </span>
-          <p className="mt-3 text-xs font-bold tracking-[0.16em] text-[#71717A] uppercase">
-            WEARFOLIO
+          <p className="mt-3 text-xs font-bold tracking-[0.18em] text-[#64748B] uppercase">
+            WEARFOLIO<span className="text-[#1F5B4C]">.</span>
           </p>
           <h1 className="mt-1.5 text-xl font-bold text-[#18181B]">Masuk ke Portal Admin</h1>
-          <p className="mt-1 text-xs text-[#71717A]">
+          <p className="mt-1 text-xs text-[#64748B]">
             Kelola produk, stok, dan pesanan toko dari satu tempat.
           </p>
         </div>
@@ -94,7 +94,7 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@wearfolio.id"
-              className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+              className="w-full rounded-md border border-[#E5E5E5] px-3.5 py-2.5 text-sm focus:border-[#1F5B4C] focus:outline-none"
             />
           </div>
 
@@ -108,7 +108,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-md border border-[#E5E5E5] py-2.5 pl-10 pr-10 text-sm focus:border-[#111111] focus:outline-none"
+                className="w-full rounded-md border border-[#E5E5E5] py-2.5 pl-10 pr-10 text-sm focus:border-[#1F5B4C] focus:outline-none"
               />
               <button
                 type="button"
@@ -124,7 +124,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-[#18181B] py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-50"
+            className="w-full rounded-full bg-[#1F5B4C] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#17463A] disabled:opacity-50"
           >
             {loading ? "Memverifikasi..." : "Masuk"}
           </button>

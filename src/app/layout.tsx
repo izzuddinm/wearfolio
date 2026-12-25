@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -22,8 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${archivo.variable} h-full antialiased`}>
-      <body className="flex min-h-dvh flex-col bg-white text-[#111111]">
+    <html lang="id" className={`${dmSans.variable} h-full antialiased`}>
+      <body className="flex min-h-dvh flex-col bg-white text-[#18181B]">
         <CartProvider>{children}</CartProvider>
         <Analytics />
       </body>

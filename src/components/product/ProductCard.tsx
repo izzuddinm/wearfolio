@@ -92,8 +92,8 @@ export const ProductCard = memo(function ProductCard({
   };
 
   return (
-    <article className="group flex flex-col">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-[#F4F4F5]">
+    <article className="group flex flex-col overflow-hidden rounded-lg border border-[#EFEFF1] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.03)] transition-all duration-300 hover:border-[#E4E4E7] hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F8F9FA]">
         <Link href={`/products/${product.slug}`} className="block h-full w-full">
           <img
             src={displayImage}
@@ -108,14 +108,6 @@ export const ProductCard = memo(function ProductCard({
           <span className="absolute left-2.5 top-2.5 rounded bg-white/95 px-2 py-0.5 text-[10px] font-medium text-[#18181B] shadow-xs">
             Sisa {displayStock}
           </span>
-        )}
-
-        {outOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/35">
-            <span className="rounded bg-white/95 px-3 py-1 text-[11px] font-medium text-[#18181B]">
-              Stok Habis
-            </span>
-          </div>
         )}
 
         {!outOfStock && (
@@ -149,66 +141,62 @@ export const ProductCard = memo(function ProductCard({
         )}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={`/products/${product.slug}`}
-            className="line-clamp-1 text-[13.5px] font-medium text-[#18181B] transition-colors hover:text-[#52525B]"
-          >
-            {product.name}
-          </Link>
-        </div>
-
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[13.5px] font-semibold tabular-nums text-[#18181B]">
-            {formatRupiah(displayPrice)}
-          </p>
-          <span className="truncate text-[11px] text-[#A1A1AA]">
-            {FEATURES.categories ? product.category : product.spuCode || ""}
-          </span>
-        </div>
-
+      {/* Centered Boutique Card Body (keeping our superior visual color swatches!) */}
+      <div className="flex flex-1 flex-col items-center px-3.5 pt-3.5 pb-4 text-center sm:px-4">
         {showColors && (
-          <div className="mt-2.5 flex items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              {colors.map((color) => {
-                const isSel = selectedColor === color;
-                const hex = resolveColorHex(color);
-                const light = isLightSwatch(hex);
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={() => handleSelectColor(color)}
-                    title={color}
-                    aria-label={`Pilih warna ${color}`}
-                    className={`flex h-4 w-4 items-center justify-center rounded-full transition ${
-                      isSel ? "ring-1 ring-[#18181B] ring-offset-2" : "hover:scale-110"
+          <div className="mb-2 flex items-center justify-center gap-1.5">
+            {colors.slice(0, 6).map((color) => {
+              const isSel = selectedColor === color;
+              const hex = resolveColorHex(color);
+              const light = isLightSwatch(hex);
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => handleSelectColor(color)}
+                  title={color}
+                  aria-label={`Pilih warna ${color}`}
+                  className={`flex h-4 w-4 items-center justify-center rounded-full transition ${
+                    isSel ? "ring-1 ring-[#18181B] ring-offset-1" : "hover:scale-110"
+                  }`}
+                >
+                  <span
+                    className={`h-3 w-3 rounded-full ${
+                      light ? "border border-[#D4D4D8]" : ""
                     }`}
-                  >
-                    <span
-                      className={`h-3.5 w-3.5 rounded-full ${
-                        light ? "border border-[#D4D4D8]" : ""
-                      }`}
-                      style={{ backgroundColor: hex }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-            <span className="truncate text-[11px] text-[#71717A]">{selectedColor}</span>
+                    style={{ backgroundColor: hex }}
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {!outOfStock && (
-          <button
-            type="button"
-            onClick={handleAdd}
-            className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-[#E4E4E7] bg-white py-2 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F8F9FA] sm:hidden"
-          >
-            <Plus className="h-3.5 w-3.5" /> Tambah ({activeSize})
-          </button>
-        )}
+        <Link
+          href={`/products/${product.slug}`}
+          className="line-clamp-2 min-h-[2.4rem] text-[13px] font-semibold leading-snug tracking-tight text-[#18181B] transition-colors hover:text-[#52525B] sm:text-[13.5px]"
+        >
+          {product.name}
+        </Link>
+
+        <p className="mt-1 text-xs font-medium tabular-nums text-[#71717A] sm:text-[13px]">
+          {formatRupiah(displayPrice)}
+        </p>
+
+        <div className="mt-3.5 w-full pt-0.5">
+          {outOfStock ? (
+            <span className="inline-flex w-full max-w-[148px] cursor-not-allowed items-center justify-center rounded-md bg-[#A1A1AA] px-3 py-2 text-xs font-medium text-white">
+              Stok Habis
+            </span>
+          ) : (
+            <Link
+              href={`/products/${product.slug}`}
+              className="inline-flex w-full max-w-[148px] items-center justify-center rounded-md bg-[#18181B] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#27272A]"
+            >
+              Pilih Ukuran
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );
