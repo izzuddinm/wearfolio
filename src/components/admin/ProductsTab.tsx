@@ -6,6 +6,7 @@ import { formatDateShortId, formatRupiah } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { SelectField } from "@/components/ui/SelectField";
 import { isLightSwatch, resolveColorHex } from "@/lib/color-swatch";
 import type { AdminCategory, AdminProduct } from "./types";
 
@@ -87,10 +88,10 @@ export function ProductsTab({
   );
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#EFEFF1] bg-white">
-      <div className="flex flex-col gap-3 border-b border-[#EFEFF1] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="overflow-hidden rounded-2xl border border-[#EAEDF2] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="flex flex-col gap-3 border-b border-[#F1F5F9] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
           <input
             type="search"
             value={search}
@@ -99,19 +100,18 @@ export function ProductsTab({
               setPage(1);
             }}
             placeholder="Cari nama produk, SPU, SKU, atau warna..."
-            className="w-full rounded-lg border border-[#E4E4E7] bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#71717A] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#E2E5EA] bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs text-[#18181B] placeholder:text-[#94A3B8] transition-colors focus:border-[#18181B] focus:bg-white focus:outline-none"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {FEATURES.categories && (
-            <select
+            <SelectField
               value={catFilter}
               onChange={(e) => {
                 onCatFilterChange(e.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
             >
               <option value="ALL">Semua Kategori</option>
               {categories.map((cat) => (
@@ -119,35 +119,33 @@ export function ProductsTab({
                   {cat.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           )}
 
-          <select
+          <SelectField
             value={statusFilter}
             onChange={(e) => {
               onStatusFilterChange(e.target.value as "ALL" | "ACTIVE" | "DRAFT");
               setPage(1);
             }}
-            className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="ALL">Semua Status</option>
             <option value="ACTIVE">Aktif</option>
             <option value="DRAFT">Nonaktif</option>
-          </select>
+          </SelectField>
 
-          <select
+          <SelectField
             value={stockFilter}
             onChange={(e) => {
               onStockFilterChange(e.target.value as "ALL" | "IN_STOCK" | "LOW" | "OUT");
               setPage(1);
             }}
-            className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] transition hover:border-[#D4D4D8] focus:border-[#71717A] focus:outline-none"
           >
             <option value="ALL">Semua Stok</option>
             <option value="IN_STOCK">Tersedia (&gt; 0)</option>
             <option value="LOW">Menipis (1 s.d. 10)</option>
             <option value="OUT">Habis (0)</option>
-          </select>
+          </SelectField>
 
           {hasFilter && (
             <button
@@ -159,13 +157,13 @@ export function ProductsTab({
                 onStockFilterChange("ALL");
                 setPage(1);
               }}
-              className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+              className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
             >
               Atur Ulang
             </button>
           )}
 
-          <span className="ml-auto rounded-md bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-medium text-[#52525B]">
+          <span className="ml-auto rounded-full bg-[#F1F5F9] px-3 py-1 text-[11px] font-medium text-[#475569]">
             {filtered.length}/{products.length} produk
           </span>
         </div>

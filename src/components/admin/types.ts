@@ -1,3 +1,5 @@
+import type { ShippingConfig } from "@/lib/shipping";
+
 export interface AdminProductSku {
   id?: string;
   skuCode: string;
@@ -43,6 +45,7 @@ export interface AdminOrder {
   customerWhatsapp: string;
   shippingAddress: string;
   notes: string | null;
+  shippingCost?: number;
   totalAmount: number;
   status: string;
   stockDeducted: boolean;
@@ -82,6 +85,7 @@ export interface AdminSettings {
   bankAccountNumber: string;
   bankAccountHolder: string;
   paymentMethods: AdminPaymentMethod[];
+  shippingConfig: ShippingConfig;
   aboutDescription: string;
   storeLocation: string;
   operationalHours: string;

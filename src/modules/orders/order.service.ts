@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { BusinessError, NotFoundError } from "@/core/errors/app-error";
 import { Validator } from "@/core/validation/validator";
 import { generateOrderCode } from "@/lib/format";
+import { calculateShippingCost } from "@/lib/shipping";
 import { settingsService } from "@/modules/settings/settings.service";
 import { orderRepository, type OrderListFilters } from "./order.repository";
 
@@ -57,14 +58,19 @@ export const orderService = {
     v.throwIfInvalid();
 
     const notes = typeof rawBody.notes === "string" ? rawBody.notes.trim() : "";
+    const shippingProvince = typeof rawBody.province === "string" ? rawBody.province.trim() : "";
+    const shippingCity = typeof rawBody.city === "string" ? rawBody.city.trim() : "";
     const productIds = Array.from(new Set(items.map((i) => i.productId)));
-    const dbProducts = await prisma.product.findMany({
-      where: { id: { in: productIds }, isActive: true },
-      include: { skus: true },
-    });
+    const [dbProducts, storeSettings] = await Promise.all([
+      prisma.product.findMany({
+        where: { id: { in: productIds }, isActive: true },
+        include: { skus: true },
+      }),
+      settingsService.get(),
+    ]);
 
     const productMap = new Map(dbProducts.map((p) => [p.id, p]));
-    let totalAmount = 0;
+    let subtotalAmount = 0;
 
     const preparedItems: {
       productId: string;
@@ -100,7 +106,7 @@ export const orderService = {
             422
           );
         }
-        totalAmount += matchedSku.price * qty;
+        subtotalAmount += matchedSku.price * qty;
         preparedItems.push({
           productId: product.id,
           skuId: matchedSku.id,
@@ -120,7 +126,7 @@ export const orderService = {
             422
           );
         }
-        totalAmount += product.price * qty;
+        subtotalAmount += product.price * qty;
         preparedItems.push({
           productId: product.id,
           skuId: null,
@@ -135,6 +141,14 @@ export const orderService = {
       }
     }
 
+    const shippingCalc = calculateShippingCost(storeSettings.shippingConfig, {
+      province: shippingProvince,
+      city: shippingCity,
+      subtotal: subtotalAmount,
+    });
+    const shippingCost = shippingCalc.isReady ? shippingCalc.cost : 0;
+    const totalAmount = subtotalAmount + shippingCost;
+
     // Generate unique alphanumeric-only orderCode with collision retry
     for (let attempt = 0; attempt < 3; attempt++) {
       const orderCode = generateOrderCode();
@@ -146,6 +160,7 @@ export const orderService = {
             customerWhatsapp,
             shippingAddress,
             notes: notes || null,
+            shippingCost,
             totalAmount,
             status: "PENDING_PAYMENT",
             stockDeducted: false,

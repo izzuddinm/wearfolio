@@ -122,6 +122,7 @@ export function buildWhatsAppPaymentUrl(params: {
   customerWhatsapp?: string;
   shippingAddress?: string;
   notes?: string | null;
+  shippingCost?: number;
   totalAmount: number;
   paymentMethod?: string;
   items: {
@@ -159,6 +160,12 @@ export function buildWhatsAppPaymentUrl(params: {
     `--- DATA PESANAN ---`,
     `Kode Pesanan : ${params.orderCode}`,
     `Metode Bayar : ${methodLabel}`,
+    ...(typeof params.shippingCost === "number" && params.shippingCost > 0
+      ? [
+          `Subtotal Produk : ${formatRupiah(Math.max(0, params.totalAmount - params.shippingCost))}`,
+          `Ongkos Kirim : ${formatRupiah(params.shippingCost)}`,
+        ]
+      : []),
     `Total Bayar : ${formatRupiah(params.totalAmount)}`,
     ``,
     `--- DATA PENERIMA ---`,

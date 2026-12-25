@@ -129,9 +129,9 @@ export function DateRangeFilter({ value, onChange, compact = false }: DateRangeF
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#EFEFF1] bg-white p-1">
-        <span className="inline-flex items-center gap-1.5 px-2 text-[11px] font-medium text-[#71717A]">
-          <Calendar className="h-3.5 w-3.5" />
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E6E8EC] bg-white p-1">
+        <span className="inline-flex items-center gap-1.5 px-2.5 text-[11px] font-medium text-[#64748B]">
+          <Calendar className="h-3.5 w-3.5 text-[#1F5B4C]" />
           {!compact && <span>Periode:</span>}
         </span>
         {PRESETS.map((p) => {
@@ -141,10 +141,10 @@ export function DateRangeFilter({ value, onChange, compact = false }: DateRangeF
               key={p.id}
               type="button"
               onClick={() => handleSelectPreset(p.id)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] transition ${
+              className={`rounded-full px-3 py-1 text-[11px] transition-colors ${
                 active
-                  ? "bg-[#DDF4A6] font-semibold text-[#18181B]"
-                  : "font-medium text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                  ? "bg-[#EAF3F0] font-semibold text-[#1F5B4C]"
+                  : "font-medium text-[#64748B] hover:bg-[#F4F5F7] hover:text-[#18181B]"
               }`}
             >
               {p.label}

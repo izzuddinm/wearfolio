@@ -43,7 +43,7 @@ export default async function AboutPage() {
             <div className="mt-10 flex flex-wrap items-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 rounded-md bg-[#18181B] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+                className="inline-flex items-center gap-2 rounded-md bg-[#18181B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#27272A]"
               >
                 Lihat Katalog
                 <ArrowRight className="h-3.5 w-3.5" />

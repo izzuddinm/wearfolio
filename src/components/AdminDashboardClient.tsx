@@ -5,18 +5,22 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Bell,
-  ChevronRight,
-  ChevronsRight,
+  Box,
+  ChevronDown,
   ExternalLink,
+  FolderTree,
+  LayoutDashboard,
   LogOut,
   Plus,
   Settings,
+  ShoppingBag,
+  ShoppingCart,
 } from "lucide-react";
 import { apiRequest, formatApiError } from "@/lib/api-client";
 import { FEATURES } from "@/lib/features";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
-import { AdminSidebar } from "./admin/AdminSidebar";
 import { ConfirmModal } from "./ui/ConfirmModal";
 import { Toast, type ToastState, type ToastTone } from "./ui/Toast";
 import {
@@ -56,12 +60,14 @@ const ProductDetailModal = dynamic(() =>
   import("./admin/ProductDetailModal").then((m) => m.ProductDetailModal)
 );
 
-const MOBILE_TABS: { id: ActiveTab; label: string }[] = [
-  { id: "dashboard", label: "Beranda" },
-  { id: "products", label: "Produk" },
-  ...(FEATURES.categories ? [{ id: "categories" as ActiveTab, label: "Kategori" }] : []),
-  { id: "orders", label: "Pesanan" },
-  { id: "settings", label: "Toko" },
+const NAV_TABS: { id: ActiveTab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: "dashboard", label: "Beranda", icon: LayoutDashboard },
+  { id: "products", label: "Produk", icon: Box },
+  ...(FEATURES.categories
+    ? [{ id: "categories" as ActiveTab, label: "Kategori", icon: FolderTree }]
+    : []),
+  { id: "orders", label: "Pesanan", icon: ShoppingCart },
+  { id: "settings", label: "Pengaturan", icon: Settings },
 ];
 
 function normalizeProduct(p: AdminProduct): AdminProduct {
@@ -116,7 +122,6 @@ export function AdminDashboardClient({
   useIdleLogout();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -485,51 +490,62 @@ export function AdminDashboardClient({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8F9FA]">
-      <AdminSidebar
-        storeName={settings.storeName}
-        activeTab={activeTab}
-        sidebarOpen={sidebarOpen}
-        categoryCount={categoriesLoaded ? categories.length : initialCategoryCount}
-        newOrdersCount={globalPendingOrders}
-        onToggleSidebar={() => setSidebarOpen((v) => !v)}
-        onSelectTab={setActiveTab}
-        onLogout={handleLogout}
-      />
+    <div className="min-h-screen bg-[#F6F7F8] text-[#18181B]">
+      {/* Calm Editorial Top Navigation Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#E6E8EC]/80 bg-[#F6F7F8]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Left: Brand Mark */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("dashboard")}
+            className="flex shrink-0 items-center gap-2.5 text-left"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1F5B4C] text-white">
+              <ShoppingBag className="h-4 w-4" />
+            </span>
+            <span className="text-base font-bold tracking-[0.06em] text-[#18181B] uppercase">
+              {settings.storeName}
+              <span className="text-[#1F5B4C]">.</span>
+            </span>
+          </button>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-[#EFEFF1] bg-white px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {!sidebarOpen && (
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                title="Tampilkan Sidebar"
-                aria-label="Tampilkan Sidebar"
-                className="hidden rounded-md border border-[#E4E4E7] p-1.5 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B] lg:inline-flex"
-              >
-                <ChevronsRight className="h-4 w-4" />
-              </button>
-            )}
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="hidden text-[#71717A] sm:inline">{breadcrumb.group}</span>
-              <ChevronRight className="hidden h-3.5 w-3.5 text-[#A1A1AA] sm:inline" />
-              <h1 className="truncate font-semibold text-[#18181B]">{breadcrumb.title}</h1>
-            </nav>
-          </div>
+          {/* Center: Floating White Pill Nav (Desktop) */}
+          <nav
+            aria-label="Navigasi Portal Admin"
+            className="hidden items-center gap-1 rounded-full border border-[#E6E8EC] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:flex"
+          >
+            {NAV_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs transition-colors ${
+                    isActive
+                      ? "bg-[#EAF3F0] font-semibold text-[#1F5B4C]"
+                      : "font-medium text-[#64748B] hover:bg-[#F4F5F7] hover:text-[#18181B]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                  {tab.id === "orders" && globalPendingOrders > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
+                        isActive ? "bg-[#1F5B4C] text-white" : "bg-[#FDECEB] text-[#B91C1C]"
+                      }`}
+                    >
+                      {globalPendingOrders > 99 ? "99+" : globalPendingOrders}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
+          {/* Right: Notification Bell + Compact Profile Pill */}
           <div className="flex items-center gap-2.5">
-            {activeTab === "products" && (
-              <button
-                type="button"
-                onClick={openCreateProduct}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Tambah Produk</span>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => {
@@ -542,11 +558,11 @@ export function AdminDashboardClient({
                   : "Tidak ada pesanan menunggu bayar"
               }
               aria-label="Notifikasi pesanan menunggu bayar"
-              className="relative rounded-lg p-2 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E6E8EC] bg-white text-[#52525B] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#D1D5DB] hover:text-[#18181B]"
             >
               <Bell className="h-4 w-4" />
               {globalPendingOrders > 0 && (
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#DC2626] ring-2 ring-white" />
               )}
             </button>
 
@@ -555,20 +571,31 @@ export function AdminDashboardClient({
                 type="button"
                 onClick={() => setProfileMenuOpen((v) => !v)}
                 aria-label="Menu akun admin"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-xs font-bold text-[#18181B] transition hover:border-[#D4D4D8] hover:bg-[#E4E4E7]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EC] bg-white py-1 pl-1.5 pr-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#D1D5DB]"
               >
-                {adminInitials}
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF3F0] text-xs font-bold text-[#1F5B4C]">
+                  {adminInitials}
+                </span>
+                <span className="hidden text-left sm:block">
+                  <span className="block max-w-[120px] truncate text-xs font-semibold leading-tight text-[#18181B]">
+                    {adminName}
+                  </span>
+                  <span className="block max-w-[120px] truncate text-[10px] leading-tight text-[#64748B]">
+                    {adminEmail}
+                  </span>
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#64748B]" />
               </button>
 
               {profileMenuOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-[#EFEFF1] bg-white p-2 shadow-lg">
-                  <div className="flex items-center gap-2.5 border-b border-[#F4F4F5] px-2.5 py-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DDF4A6] text-xs font-bold text-[#18181B]">
+                <div className="absolute right-0 top-full z-40 mt-2 w-60 rounded-2xl border border-[#E6E8EC] bg-white p-2 shadow-xl">
+                  <div className="flex items-center gap-2.5 border-b border-[#F1F3F5] px-2.5 py-2.5 sm:hidden">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF3F0] text-xs font-bold text-[#1F5B4C]">
                       {adminInitials}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-[#18181B]">{adminName}</p>
-                      <p className="truncate text-[11px] text-[#71717A]">{adminEmail}</p>
+                      <p className="truncate text-[11px] text-[#64748B]">{adminEmail}</p>
                     </div>
                   </div>
                   <div className="py-1">
@@ -576,9 +603,9 @@ export function AdminDashboardClient({
                       href="/"
                       target="_blank"
                       onClick={() => setProfileMenuOpen(false)}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F6F7F8] hover:text-[#18181B]"
                     >
-                      <ExternalLink className="h-3.5 w-3.5 text-[#71717A]" />
+                      <ExternalLink className="h-3.5 w-3.5 text-[#64748B]" />
                       Lihat Toko Publik
                     </Link>
                     <button
@@ -587,20 +614,20 @@ export function AdminDashboardClient({
                         setProfileMenuOpen(false);
                         setActiveTab("settings");
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F6F7F8] hover:text-[#18181B]"
                     >
-                      <Settings className="h-3.5 w-3.5 text-[#71717A]" />
+                      <Settings className="h-3.5 w-3.5 text-[#64748B]" />
                       Pengaturan Toko
                     </button>
                   </div>
-                  <div className="border-t border-[#F4F4F5] pt-1">
+                  <div className="border-t border-[#F1F3F5] pt-1">
                     <button
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
                         handleLogout();
                       }}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#EFEFF1] px-2.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Keluar Akun
@@ -610,27 +637,84 @@ export function AdminDashboardClient({
               )}
             </div>
           </div>
-        </header>
-
-        {/* Mobile Tab Switcher */}
-        <div className="sticky top-[68px] z-20 flex gap-1 border-b border-[#EFEFF1] bg-white px-4 py-2 lg:hidden">
-          {MOBILE_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 rounded-lg py-2 text-xs transition ${
-                activeTab === tab.id
-                  ? "bg-[#DDF4A6] font-semibold text-[#18181B]"
-                  : "font-medium text-[#71717A] hover:bg-[#F4F4F5]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
         </div>
 
-        <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
-          <Toast toast={toast} onClose={() => setToast(null)} />
+        {/* Mobile Pill Tab Switcher */}
+        <div className="flex gap-1 overflow-x-auto border-t border-[#E6E8EC] bg-white px-4 py-2 lg:hidden">
+          {NAV_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                  isActive
+                    ? "bg-[#EAF3F0] font-semibold text-[#1F5B4C]"
+                    : "font-medium text-[#64748B] hover:bg-[#F4F5F7]"
+                }`}
+              >
+                {tab.label}
+                {tab.id === "orders" && globalPendingOrders > 0 ? ` (${globalPendingOrders})` : ""}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-12 sm:px-6 lg:px-8">
+        <Toast toast={toast} onClose={() => setToast(null)} />
+
+        {/* Greeting & Quick Action Sub-header */}
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-medium text-[#64748B]">
+              {activeTab === "dashboard" ? `Halo ${adminName},` : breadcrumb.group}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
+                {activeTab === "dashboard" ? "Ringkasan Toko" : breadcrumb.title}
+              </h1>
+              {activeTab === "dashboard" && globalPendingOrders > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderStatusFilter("PENDING_PAYMENT");
+                    setActiveTab("orders");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E8EC] bg-white px-3 py-1 text-xs font-medium text-[#52525B] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#D1D5DB] hover:text-[#18181B]"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+                  <span>
+                    Ada <strong className="text-[#18181B]">{globalPendingOrders}</strong> pesanan menunggu bayar
+                  </span>
+                  <span className="font-semibold text-[#1F5B4C] underline underline-offset-2">
+                    cek di sini
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E8EC] bg-white px-4 py-2.5 text-xs font-semibold text-[#3F3F46] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#D1D5DB] hover:text-[#18181B]"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-[#64748B]" />
+              <span>Toko Publik</span>
+            </Link>
+            <button
+              type="button"
+              onClick={openCreateProduct}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1F5B4C] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#17463A]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Tambah Produk</span>
+            </button>
+          </div>
+        </div>
 
           {activeTab === "dashboard" && (
             <DashboardOverviewTab
@@ -734,7 +818,6 @@ export function AdminDashboardClient({
             />
           )}
         </main>
-      </div>
 
       {detailProduct && (
         <ProductDetailModal

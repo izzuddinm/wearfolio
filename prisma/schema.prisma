@@ -78,6 +78,7 @@ model Order {
   customerWhatsapp String
   shippingAddress  String
   notes            String?
+  shippingCost     Int         @default(0)
   totalAmount      Int
   status           String      @default("PENDING_PAYMENT")
   stockDeducted    Boolean     @default(false)
@@ -120,6 +121,7 @@ model StoreSetting {
   bankAccountNumber String   @default("1234567890")
   bankAccountHolder String   @default("WEARFOLIO OFFICIAL")
   paymentMethods    Json     @default("[]")
+  shippingConfig    Json     @default("{}")
   aboutDescription  String   @default("WEARFOLIO menyediakan pakaian harian berkualitas dengan potongan rapi dan bahan yang nyaman dipakai seharian. Semua produk diproduksi terbatas dengan kontrol kualitas ketat dan pengiriman setiap hari.")
   storeLocation     String   @default("Jakarta, Indonesia")
   operationalHours  String   @default("Senin - Sabtu, 09.00 - 17.00 WIB")
